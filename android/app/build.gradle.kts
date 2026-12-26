@@ -47,10 +47,17 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // CI builds without a release keystore fall back to the debug key
+            // so testers can install the APK; local/production releases keep
+            // using key.properties when it exists.
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
-            applicationIdSuffix = ".debug" 
+            applicationIdSuffix = ".debug"
         }
     }
 
