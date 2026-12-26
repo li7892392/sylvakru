@@ -12,4 +12,6 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Deliberately public debug key used by CI so APK updates share a signature.
+!app/debug.keystore
 build/*

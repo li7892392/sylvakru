@@ -161,7 +161,14 @@ String formatUpdateSize(int bytes) {
 
 class AppUpdateService {
   AppUpdateService({Dio? dio, UpdateJsonFetcher? fetcher})
-    : _dio = dio ?? Dio(),
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 20),
+            ),
+          ),
       _fetcher = fetcher;
 
   static final AppUpdateService instance = AppUpdateService();

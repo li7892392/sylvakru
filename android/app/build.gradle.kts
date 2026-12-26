@@ -14,6 +14,10 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// Public debug-only key, checked in so every CI APK has the same signature and
+// can update the previously installed build. Never use it for store releases.
+val ciDebugKeystore = rootProject.file("app/debug.keystore")
+
 dependencies {
     implementation("androidx.media:media:1.7.0")
 }
@@ -35,6 +39,12 @@ android {
             storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
             storePassword = keystoreProperties.getProperty("storePassword")
         }
+        create("ciDebug") {
+            storeFile = ciDebugKeystore
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     defaultConfig {
@@ -47,13 +57,14 @@ android {
 
     buildTypes {
         release {
-            // CI builds without a release keystore fall back to the debug key
-            // so testers can install the APK; local/production releases keep
-            // using key.properties when it exists.
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // CI builds without a release keystore use the checked-in debug
+            // key so consecutive APKs can update each other. Local/production
+            // releases keep using key.properties when it exists.
+            signingConfig = when {
+                keystorePropertiesFile.exists() ->
+                    signingConfigs.getByName("release")
+                ciDebugKeystore.exists() -> signingConfigs.getByName("ciDebug")
+                else -> signingConfigs.getByName("debug")
             }
         }
         debug {
