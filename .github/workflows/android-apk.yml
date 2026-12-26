@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - 'v*-cassette*'
+      - 'v[0-9]*'
 
 permissions:
   contents: write
@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -32,36 +34,77 @@ jobs:
       - name: Show Flutter version
         run: flutter --version
 
+      - name: Determine version and tag
+        id: release
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml | head -n1)
+          if [[ -z "$version" ]]; then
+            echo "Could not read version from pubspec.yaml" >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            tag="${GITHUB_REF_NAME}"
+            if [[ "$tag" != "v${version}" ]]; then
+              echo "Tag ${tag} does not match pubspec version v${version}" >&2
+              exit 1
+            fi
+          else
+            tag="v${version}"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Building v${version} (${tag})" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build release APK
         run: flutter build apk --release
 
-      - name: Determine release tag
-        id: release
+      - name: Generate latest.json and release notes
         shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
-          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml | head -n1)
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            tag="${GITHUB_REF_NAME}"
-          else
-            tag="v${version}-cassette-${GITHUB_SHA::7}"
-          fi
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-          echo "Release tag: ${tag}" >> "$GITHUB_STEP_SUMMARY"
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          sha256=$(sha256sum "$apk" | awk '{print $1}')
+          size=$(stat -c%s "$apk")
+          changelog=$(git log -3 --pretty=%s | paste -sd ' • ' -)
+          apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk"
 
-      - name: Upload APK to GitHub Release
+          jq -n \
+            --arg version "$VERSION" \
+            --arg tag "$TAG" \
+            --arg apkUrl "$apk_url" \
+            --arg sha256 "$sha256" \
+            --arg changelog "$changelog" \
+            --argjson size "$size" \
+            '{version: $version, tag: $tag, apkUrl: $apkUrl, sha256: $sha256, size: $size, changelog: $changelog}' \
+            > latest.json
+
+          {
+            echo "### What's changed"
+            echo
+            git log -3 --pretty='- %s'
+            echo
+            echo "Debug-signed APK built from \`${GITHUB_SHA}\`."
+            echo
+            echo "Size: \`${size}\` bytes · SHA-256: \`${sha256}\`"
+          } > release-notes.md
+
+          cat latest.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK and latest.json to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release.outputs.tag }}
           name: ${{ steps.release.outputs.tag }}
-          body: |
-            Debug-signed release APK built from `${{ github.sha }}`.
-
-            Install with `adb install app-release.apk`, or open the APK asset
-            directly on an Android phone.
-          files: build/app/outputs/flutter-apk/app-release.apk
+          body_path: release-notes.md
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk
+            latest.json
           fail_on_unmatched_files: true
           overwrite_files: true
         env:

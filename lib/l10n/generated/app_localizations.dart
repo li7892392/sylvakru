@@ -1606,6 +1606,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} characters'**
   String bluetoothLyricsMaxCharsValue(Object count);
+
+  /// Setting title
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically check for updates'**
+  String get autoCheckUpdate;
+
+  /// Setting description
+  ///
+  /// In en, this message translates to:
+  /// **'Check for new versions after launch, at most once a day.'**
+  String get autoCheckUpdateDescription;
+
+  /// Update dialog loading text
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get checkingUpdates;
+
+  /// Update dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Update Available'**
+  String get updateAvailableTitle;
+
+  /// Current app version
+  ///
+  /// In en, this message translates to:
+  /// **'Current version: {version}'**
+  String currentVersion(String version);
+
+  /// Update notes heading
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get updateNotes;
+
+  /// APK size
+  ///
+  /// In en, this message translates to:
+  /// **'APK size: {size}'**
+  String updateSize(String size);
+
+  /// Update button
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateNow;
+
+  /// Downloading without a known total
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update…'**
+  String get downloadingUpdate;
+
+  /// Download progress
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String downloadingProgress(int percent);
+
+  /// Cancel download button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get cancelDownload;
+
+  /// Download cancelled message
+  ///
+  /// In en, this message translates to:
+  /// **'Download cancelled'**
+  String get downloadCancelled;
+
+  /// Network error while checking updates
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach GitHub. Check your network and try again.'**
+  String get updateNetworkError;
+
+  /// Invalid update response
+  ///
+  /// In en, this message translates to:
+  /// **'The update information is invalid. Try again later.'**
+  String get updateInvalidResponse;
+
+  /// Release has no APK asset
+  ///
+  /// In en, this message translates to:
+  /// **'The latest release does not include an APK.'**
+  String get updateMissingApk;
+
+  /// Unknown sources permission hint
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Sylvakru to install unknown apps in system settings, then return and try again.'**
+  String get installPermissionHint;
+
+  /// Installer launch message
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the system installer…'**
+  String get installerOpening;
+
+  /// Installer failure
+  ///
+  /// In en, this message translates to:
+  /// **'Installation could not start: {error}'**
+  String installFailed(String error);
+
+  /// Open system settings button
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// Install button
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get installNow;
+
+  /// Retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// Download failure
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed: {error}'**
+  String updateDownloadFailed(String error);
 }
 
 class _AppLocalizationsDelegate

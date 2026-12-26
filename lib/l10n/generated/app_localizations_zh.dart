@@ -781,4 +781,80 @@ class AppLocalizationsZh extends AppLocalizations {
   String bluetoothLyricsMaxCharsValue(Object count) {
     return '$count 个字符';
   }
+
+  @override
+  String get autoCheckUpdate => '自动检查更新';
+
+  @override
+  String get autoCheckUpdateDescription => '启动后检查新版本，每天最多一次。';
+
+  @override
+  String get checkingUpdates => '正在检查更新…';
+
+  @override
+  String get updateAvailableTitle => '发现新版本';
+
+  @override
+  String currentVersion(String version) {
+    return '当前版本：$version';
+  }
+
+  @override
+  String get updateNotes => '更新说明';
+
+  @override
+  String updateSize(String size) {
+    return '安装包大小：$size';
+  }
+
+  @override
+  String get updateNow => '立即更新';
+
+  @override
+  String get downloadingUpdate => '正在下载更新…';
+
+  @override
+  String downloadingProgress(int percent) {
+    return '正在下载 $percent%';
+  }
+
+  @override
+  String get cancelDownload => '取消下载';
+
+  @override
+  String get downloadCancelled => '下载已取消';
+
+  @override
+  String get updateNetworkError => '无法连接 GitHub，请检查网络后重试。';
+
+  @override
+  String get updateInvalidResponse => '更新信息格式异常，请稍后重试。';
+
+  @override
+  String get updateMissingApk => '最新版本没有可用的 APK 安装包。';
+
+  @override
+  String get installPermissionHint => '请在系统设置中允许 Sylvakru 安装未知应用，然后返回重试。';
+
+  @override
+  String get installerOpening => '正在打开系统安装程序…';
+
+  @override
+  String installFailed(String error) {
+    return '无法启动安装：$error';
+  }
+
+  @override
+  String get openSettings => '去设置';
+
+  @override
+  String get installNow => '安装';
+
+  @override
+  String get retry => '重试';
+
+  @override
+  String updateDownloadFailed(String error) {
+    return '下载失败：$error';
+  }
 }

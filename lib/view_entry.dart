@@ -22,6 +22,7 @@ import 'package:sylvakru/base/utils/media_query.dart';
 import 'package:sylvakru/base/utils/source_type.dart';
 import 'package:sylvakru/base/widgets/connect_client_widget.dart';
 import 'package:sylvakru/base/widgets/manage_music_folders.dart';
+import 'package:sylvakru/base/widgets/update_dialog.dart';
 import 'package:sylvakru/big_picture_view/big_picture_view.dart';
 import 'package:sylvakru/l10n/generated/app_localizations.dart';
 import 'package:sylvakru/landscape_view/landscape_view.dart';
@@ -50,6 +51,7 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      scheduleAutoUpdateCheck();
       if (Platform.isIOS) {
         if (!firstLaunch) {
           await Future.delayed(Duration(milliseconds: 500));

@@ -1,9 +1,7 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:http/http.dart' as http;
 import 'package:sylvakru/base/audio_handler.dart';
 import 'package:sylvakru/base/data/config.dart';
 import 'package:sylvakru/base/data/playlist.dart';
@@ -28,6 +26,7 @@ import 'package:sylvakru/base/widgets/my_divider.dart';
 import 'package:sylvakru/base/data/setting.dart';
 import 'package:sylvakru/layer/layers_manager.dart';
 import 'package:sylvakru/base/widgets/manage_music_folders.dart';
+import 'package:sylvakru/base/widgets/update_dialog.dart';
 import 'package:sylvakru/base/data/library.dart';
 import 'package:sylvakru/base/data/loader.dart';
 import 'package:sylvakru/layer/premium_layer.dart';
@@ -37,7 +36,6 @@ import 'package:sylvakru/l10n/generated/app_localizations.dart';
 import 'package:sylvakru/base/widgets/my_switch.dart';
 import 'package:sylvakru/base/widgets/lyric_list_view.dart';
 import 'package:smooth_corner/smooth_corner.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class SettingsList extends StatefulWidget {
   final double? iconSize;
@@ -80,7 +78,7 @@ class _SettingsListState extends State<SettingsList> {
                   subtitle: Text(
                     l10n.settingCount(
                       (Platform.isAndroid
-                              ? 18
+                              ? 19
                               : Platform.isIOS
                               ? 17
                               : 16) +
@@ -211,6 +209,11 @@ class _SettingsListState extends State<SettingsList> {
 
         if (!Platform.isIOS)
           sliverBox(paddingIfNeed(isLandscape, checkUpdate(context, l10n))),
+
+        if (Platform.isAndroid)
+          sliverBox(
+            paddingIfNeed(isLandscape, autoCheckUpdateListTile(l10n)),
+          ),
 
         sliverBox(paddingIfNeed(isLandscape, viewLogListTile(context, l10n))),
 
@@ -1385,112 +1388,29 @@ class _SettingsListState extends State<SettingsList> {
     return ListTile(
       leading: ImageIcon(checkUpdateImage, size: iconSize),
       title: Text(l10n.checkUpdate),
-      onTap: () async {
-        final url = Uri.parse(
-          'https://api.github.com/repos/AfalpHy/sylvakru/releases/latest',
-        );
+      subtitle: Text(
+        l10n.currentVersion(versionNumber),
+        style: const TextStyle(fontSize: 12),
+      ),
+      onTap: () => checkForUpdates(context: context),
+    );
+  }
 
-        try {
-          final response = await http
-              .get(url)
-              .timeout(const Duration(seconds: 3));
-          if (response.statusCode != 200) {
-            if (context.mounted) {
-              showCenterMessage(
-                'Failed to fetch GitHub release:${response.statusCode}',
-              );
-            }
-            return;
-          }
-          final data = jsonDecode(response.body);
-          String latestVersion = (data['tag_name'] as String).replaceFirst(
-            'v',
-            '',
-          );
-          if (compareVersion(latestVersion, versionNumber) > 0) {
-            if (context.mounted) {
-              showAnimationDialog(
-                context: context,
-
-                child: SizedBox(
-                  height: isMobile ? 350 : 400,
-                  width: isMobile ? 320 : 400,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 30),
-                            child: ListView(
-                              children: [
-                                Center(
-                                  child: Text(
-                                    data['tag_name'] as String,
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: .bold,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(height: 10),
-
-                                Text(data['body'] as String),
-                              ],
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 20),
-                        ValueListenableBuilder(
-                          valueListenable: buttonColor.valueNotifier,
-                          builder: (context, value, child) {
-                            return Row(
-                              children: [
-                                Spacer(),
-                                ElevatedButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: value,
-                                  ),
-                                  child: Text(l10n.cancel),
-                                ),
-                                SizedBox(width: 20),
-                                ElevatedButton(
-                                  onPressed: () => launchUrl(
-                                    Uri.parse(
-                                      "https://github.com/AfalpHy/sylvakru/releases/latest",
-                                    ),
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: value,
-                                  ),
-                                  child: Text(l10n.go2Download),
-                                ),
-                                Spacer(),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }
-          } else {
-            if (context.mounted) {
-              showCenterMessage(l10n.alreadyLatest);
-            }
-          }
-        } catch (e) {
-          if (context.mounted) {
-            showCenterMessage(
-              'Failed to fetch GitHub release:$e',
-              duration: 5000,
-            );
-          }
-        }
-      },
+  Widget autoCheckUpdateListTile(AppLocalizations l10n) {
+    return ListTile(
+      leading: Icon(Icons.autorenew_rounded, size: iconSize),
+      title: Text(l10n.autoCheckUpdate),
+      subtitle: Text(
+        l10n.autoCheckUpdateDescription,
+        style: const TextStyle(fontSize: 12),
+      ),
+      trailing: SizedBox(
+        width: 50,
+        child: MySwitch(
+          valueNotifier: autoCheckUpdatesNotifier,
+          onToggleCallBack: setting.save,
+        ),
+      ),
     );
   }
 

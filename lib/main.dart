@@ -9,6 +9,7 @@ import 'package:flutter_gamepads/flutter_gamepads.dart';
 import 'package:liquid_glass_widgets/liquid_glass_setup.dart';
 import 'package:sylvakru/base/data/library.dart';
 import 'package:sylvakru/base/services/color_manager.dart';
+import 'package:sylvakru/base/services/app_update_service.dart';
 import 'package:sylvakru/base/app.dart';
 import 'package:sylvakru/base/services/logger.dart';
 import 'package:sylvakru/base/services/keyboard.dart';
@@ -34,6 +35,7 @@ Future<void> main() async {
   appDocsDir = await getApplicationDocumentsDirectory();
   appSupportDir = await getApplicationSupportDirectory();
   tmpDir = await getTemporaryDirectory();
+  unawaited(ApkDownloadService().cleanupOldUpdateFiles());
 
   if (isTV) {
     viewModeNotifier.value = .bigPicture;

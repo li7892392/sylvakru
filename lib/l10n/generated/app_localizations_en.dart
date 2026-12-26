@@ -797,4 +797,84 @@ class AppLocalizationsEn extends AppLocalizations {
   String bluetoothLyricsMaxCharsValue(Object count) {
     return '$count characters';
   }
+
+  @override
+  String get autoCheckUpdate => 'Automatically check for updates';
+
+  @override
+  String get autoCheckUpdateDescription =>
+      'Check for new versions after launch, at most once a day.';
+
+  @override
+  String get checkingUpdates => 'Checking for updates…';
+
+  @override
+  String get updateAvailableTitle => 'Update Available';
+
+  @override
+  String currentVersion(String version) {
+    return 'Current version: $version';
+  }
+
+  @override
+  String get updateNotes => 'What\'s new';
+
+  @override
+  String updateSize(String size) {
+    return 'APK size: $size';
+  }
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String get downloadingUpdate => 'Downloading update…';
+
+  @override
+  String downloadingProgress(int percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get cancelDownload => 'Cancel download';
+
+  @override
+  String get downloadCancelled => 'Download cancelled';
+
+  @override
+  String get updateNetworkError =>
+      'Could not reach GitHub. Check your network and try again.';
+
+  @override
+  String get updateInvalidResponse =>
+      'The update information is invalid. Try again later.';
+
+  @override
+  String get updateMissingApk => 'The latest release does not include an APK.';
+
+  @override
+  String get installPermissionHint =>
+      'Allow Sylvakru to install unknown apps in system settings, then return and try again.';
+
+  @override
+  String get installerOpening => 'Opening the system installer…';
+
+  @override
+  String installFailed(String error) {
+    return 'Installation could not start: $error';
+  }
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get installNow => 'Install';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String updateDownloadFailed(String error) {
+    return 'Download failed: $error';
+  }
 }

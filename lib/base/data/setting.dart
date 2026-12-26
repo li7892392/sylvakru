@@ -25,6 +25,9 @@ final playlistsUseLargePictureNotifier = ValueNotifier(true);
 
 final exitOnCloseNotifier = ValueNotifier(false);
 
+final autoCheckUpdatesNotifier = ValueNotifier(true);
+final lastUpdateCheckMsNotifier = ValueNotifier(0);
+
 final setting = Setting();
 
 class Setting {
@@ -141,6 +144,10 @@ class Setting {
       (json['bluetoothLyricsMaxChars'] as num?)?.toInt() ??
           bluetoothLyricsDefaultMaxChars,
     );
+
+    autoCheckUpdatesNotifier.value = json['autoCheckUpdates'] as bool? ?? true;
+    lastUpdateCheckMsNotifier.value =
+        (json['lastUpdateCheckMs'] as num?)?.toInt() ?? 0;
   }
 
   void save() {
@@ -184,6 +191,9 @@ class Setting {
         'bluetoothLyricsLayout': bluetoothLyricsLayoutNotifier.value.name,
         'bluetoothLyricsOffsetMs': bluetoothLyricsOffsetMsNotifier.value,
         'bluetoothLyricsMaxChars': bluetoothLyricsMaxCharsNotifier.value,
+
+        'autoCheckUpdates': autoCheckUpdatesNotifier.value,
+        'lastUpdateCheckMs': lastUpdateCheckMsNotifier.value,
       }),
     );
   }

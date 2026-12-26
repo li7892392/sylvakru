@@ -345,5 +345,118 @@
   "@bluetoothLyricsMaxCharsValue": {
     "description": "Value with count"
   },
-  "bluetoothLyricsMaxCharsValue": "{count} characters"
+  "bluetoothLyricsMaxCharsValue": "{count} characters",
+  "autoCheckUpdate": "Automatically check for updates",
+  "@autoCheckUpdate": {
+    "description": "Setting title"
+  },
+  "autoCheckUpdateDescription": "Check for new versions after launch, at most once a day.",
+  "@autoCheckUpdateDescription": {
+    "description": "Setting description"
+  },
+  "checkingUpdates": "Checking for updates…",
+  "@checkingUpdates": {
+    "description": "Update dialog loading text"
+  },
+  "updateAvailableTitle": "Update Available",
+  "@updateAvailableTitle": {
+    "description": "Update dialog title"
+  },
+  "currentVersion": "Current version: {version}",
+  "@currentVersion": {
+    "description": "Current app version",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNotes": "What's new",
+  "@updateNotes": {
+    "description": "Update notes heading"
+  },
+  "updateSize": "APK size: {size}",
+  "@updateSize": {
+    "description": "APK size",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNow": "Update",
+  "@updateNow": {
+    "description": "Update button"
+  },
+  "downloadingUpdate": "Downloading update…",
+  "@downloadingUpdate": {
+    "description": "Downloading without a known total"
+  },
+  "downloadingProgress": "Downloading {percent}%",
+  "@downloadingProgress": {
+    "description": "Download progress",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelDownload": "Cancel download",
+  "@cancelDownload": {
+    "description": "Cancel download button"
+  },
+  "downloadCancelled": "Download cancelled",
+  "@downloadCancelled": {
+    "description": "Download cancelled message"
+  },
+  "updateNetworkError": "Could not reach GitHub. Check your network and try again.",
+  "@updateNetworkError": {
+    "description": "Network error while checking updates"
+  },
+  "updateInvalidResponse": "The update information is invalid. Try again later.",
+  "@updateInvalidResponse": {
+    "description": "Invalid update response"
+  },
+  "updateMissingApk": "The latest release does not include an APK.",
+  "@updateMissingApk": {
+    "description": "Release has no APK asset"
+  },
+  "installPermissionHint": "Allow Sylvakru to install unknown apps in system settings, then return and try again.",
+  "@installPermissionHint": {
+    "description": "Unknown sources permission hint"
+  },
+  "installerOpening": "Opening the system installer…",
+  "@installerOpening": {
+    "description": "Installer launch message"
+  },
+  "installFailed": "Installation could not start: {error}",
+  "@installFailed": {
+    "description": "Installer failure",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "openSettings": "Open settings",
+  "@openSettings": {
+    "description": "Open system settings button"
+  },
+  "installNow": "Install",
+  "@installNow": {
+    "description": "Install button"
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Retry button"
+  },
+  "updateDownloadFailed": "Download failed: {error}",
+  "@updateDownloadFailed": {
+    "description": "Download failure",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
