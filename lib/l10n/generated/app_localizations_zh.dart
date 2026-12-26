@@ -686,4 +686,58 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get edit => '编辑';
+
+  @override
+  String get cassette => 'Cassette';
+
+  @override
+  String get subsonicKey => 'Subsonic 密钥';
+
+  @override
+  String get cassetteConnectionFailed => '无法连接 Cassette，请检查服务器地址和 Subsonic 密钥';
+
+  @override
+  String get discover => '发现';
+
+  @override
+  String get dailyRecommend => '每日30首';
+
+  @override
+  String get charts => '榜单';
+
+  @override
+  String get downloadToServer => '下载到服务器';
+
+  @override
+  String get downloading => '下载中';
+
+  @override
+  String get downloadFailed => '下载失败';
+
+  @override
+  String get addedToLibrary => '已加入曲库';
+
+  @override
+  String get cassetteRequired => '请先连接 Cassette 服务器';
+
+  @override
+  String get trackNotInLibrary => '曲库中暂无该曲目，请先下载';
+
+  @override
+  String get online => '在线';
+
+  @override
+  String get onlineSearchHint => '搜索在线音乐';
+
+  @override
+  String get loadFailed => '加载失败';
+
+  @override
+  String get loadMore => '加载更多';
+
+  @override
+  String get nothingHere => '暂无内容';
+
+  @override
+  String get search => '搜索';
 }

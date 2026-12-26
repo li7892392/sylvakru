@@ -818,6 +818,7 @@ class MyAudioHandler extends BaseAudioHandler {
           case .navidrome:
           case .emby:
           case .feiniu:
+          case .cassette:
             await streamClient?.ping();
             resource = streamClient?.getStreamUrl(currentSong.id);
             headers = streamClient?.headers;

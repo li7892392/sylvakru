@@ -240,7 +240,9 @@ Future<void> setParsedLyrics(MyAudioMetadata song) async {
 
   String lyrics = '';
 
-  if (sourceType == .navidrome || sourceType == .feiniu) {
+  if (sourceType == .navidrome ||
+      sourceType == .feiniu ||
+      sourceType == .cassette) {
     final lycFile = File(song.lrcPath!);
     if (await lycFile.exists()) {
       lyrics = await lycFile.readAsString();

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:sylvakru/base/audio_handler.dart';
 import 'package:sylvakru/base/data/config.dart';
 import 'package:sylvakru/base/data/playlist.dart';
+import 'package:sylvakru/base/services/cassette_client.dart';
 import 'package:sylvakru/base/services/color_manager.dart';
 import 'package:sylvakru/base/app.dart';
 import 'package:sylvakru/base/asset_images.dart';
@@ -347,7 +348,8 @@ class _SettingsListState extends State<SettingsList> {
                             isStreamSource =
                                 sourceType == .navidrome ||
                                 sourceType == .emby ||
-                                sourceType == .feiniu;
+                                sourceType == .feiniu ||
+                                sourceType == .cassette;
                             isNotStreamSource = !isStreamSource;
                             streamClient = null;
                             if (sourceType == .navidrome &&
@@ -370,6 +372,13 @@ class _SettingsListState extends State<SettingsList> {
                                 baseUrl: config.feiniuBaseUrl!,
                                 username: config.feiniuUsername!,
                                 password: config.feiniuPassword!,
+                              );
+                            } else if (sourceType == .cassette &&
+                                config.cassetteBaseUrl != null) {
+                              streamClient = CassetteClient(
+                                baseUrl: config.cassetteBaseUrl!,
+                                username: config.cassetteUsername!,
+                                password: config.cassettePassword!,
                               );
                             }
                             setState(() {});
@@ -419,6 +428,7 @@ class _SettingsListState extends State<SettingsList> {
                       navidromeListTile(context, l10n),
                       embyListTile(context, l10n),
                       feiniuListTile(context, l10n),
+                      cassetteListTile(context, l10n),
                     ],
                   );
                 },
@@ -500,6 +510,23 @@ class _SettingsListState extends State<SettingsList> {
         showAnimationDialog(
           context: context,
           child: ConnectClientWidget(sourceType: .feiniu),
+        );
+      },
+    );
+  }
+
+  Widget cassetteListTile(BuildContext context, AppLocalizations l10n) {
+    return ListTile(
+      leading: Image(image: serverImage, width: 30, height: 30),
+      title: Text(getSourceTypeDisplayName(l10n, .cassette)),
+      onTap: () {
+        if (Loader.busy && sourceType == .cassette) {
+          showCenterMessage(l10n.syncingTryLater);
+          return;
+        }
+        showAnimationDialog(
+          context: context,
+          child: ConnectClientWidget(sourceType: .cassette),
         );
       },
     );

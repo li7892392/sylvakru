@@ -695,4 +695,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get edit => 'Edit';
+
+  @override
+  String get cassette => 'Cassette';
+
+  @override
+  String get subsonicKey => 'Subsonic Key';
+
+  @override
+  String get cassetteConnectionFailed =>
+      'Unable to connect to Cassette. Check the server URL and Subsonic key.';
+
+  @override
+  String get discover => 'Discover';
+
+  @override
+  String get dailyRecommend => 'Daily 30';
+
+  @override
+  String get charts => 'Charts';
+
+  @override
+  String get downloadToServer => 'Download to server';
+
+  @override
+  String get downloading => 'Downloading';
+
+  @override
+  String get downloadFailed => 'Download failed';
+
+  @override
+  String get addedToLibrary => 'Added to the library';
+
+  @override
+  String get cassetteRequired => 'Connect a Cassette server first';
+
+  @override
+  String get trackNotInLibrary =>
+      'This track is not in the server library yet. Download it first.';
+
+  @override
+  String get online => 'Online';
+
+  @override
+  String get onlineSearchHint => 'Search online music';
+
+  @override
+  String get loadFailed => 'Failed to load';
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String get nothingHere => 'Nothing here yet';
+
+  @override
+  String get search => 'Search';
 }

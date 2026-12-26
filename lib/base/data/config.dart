@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:sylvakru/base/app.dart';
+import 'package:sylvakru/base/services/cassette_client.dart';
 import 'package:sylvakru/base/services/emby_client.dart';
 import 'package:sylvakru/base/services/feiniu_client.dart';
 import 'package:sylvakru/base/services/logger.dart';
@@ -30,6 +31,10 @@ class Config {
   String? feiniuBaseUrl;
   String? feiniuUsername;
   String? feiniuPassword;
+
+  String? cassetteBaseUrl;
+  String? cassetteUsername;
+  String? cassettePassword;
 
   static const _secureStorage = FlutterSecureStorage(
     mOptions: MacOsOptions(usesDataProtectionKeychain: false),
@@ -133,6 +138,16 @@ class Config {
       feiniuPassword ??= '';
     }
 
+    final cassetteMap = map['cassette'] as Map<String, dynamic>?;
+    if (cassetteMap != null) {
+      cassetteBaseUrl = cassetteMap['baseUrl'];
+      cassetteUsername = cassetteMap['username'];
+
+      cassettePassword = await _trySecureRead('cassette_password');
+      cassettePassword ??= cassetteMap['password'];
+      cassettePassword ??= '';
+    }
+
     final tmpSourceType = map['sourceType'] as String?;
     if (tmpSourceType != null) {
       sourceType = SourceType.values.firstWhere((e) => e.name == tmpSourceType);
@@ -145,13 +160,16 @@ class Config {
         sourceType = .emby;
       } else if (feiniuMap != null) {
         sourceType = .feiniu;
+      } else if (cassetteMap != null) {
+        sourceType = .cassette;
       }
     }
 
     isStreamSource =
         sourceType == .navidrome ||
         sourceType == .emby ||
-        sourceType == .feiniu;
+        sourceType == .feiniu ||
+        sourceType == .cassette;
     isNotStreamSource = !isStreamSource;
 
     if (sourceType == .navidrome && navidromeMap != null) {
@@ -171,6 +189,12 @@ class Config {
         baseUrl: feiniuBaseUrl!,
         username: feiniuUsername!,
         password: feiniuPassword!,
+      );
+    } else if (sourceType == .cassette && cassetteMap != null) {
+      streamClient = CassetteClient(
+        baseUrl: cassetteBaseUrl!,
+        username: cassetteUsername!,
+        password: cassettePassword!,
       );
     }
 
@@ -203,6 +227,7 @@ class Config {
     bool navidromeSecured = true;
     bool embySecured = true;
     bool feiniuSecured = true;
+    bool cassetteSecured = true;
 
     if (webdavClient != null) {
       webdavSecured = await _trySecureWrite(
@@ -224,6 +249,13 @@ class Config {
 
     if (feiniuPassword != null) {
       feiniuSecured = await _trySecureWrite('feiniu_password', feiniuPassword!);
+    }
+
+    if (cassettePassword != null) {
+      cassetteSecured = await _trySecureWrite(
+        'cassette_password',
+        cassettePassword!,
+      );
     }
 
     await file.writeAsString(
@@ -257,6 +289,13 @@ class Config {
             'username': feiniuUsername,
             if (!feiniuSecured) 'password': feiniuPassword,
           },
+
+        if (cassetteBaseUrl != null)
+          'cassette': {
+            'baseUrl': cassetteBaseUrl,
+            'username': cassetteUsername,
+            if (!cassetteSecured) 'password': cassettePassword,
+          },
       }),
     );
   }
@@ -281,7 +320,7 @@ class Config {
   }
 
   bool _hasPlainTextPassword(Map<String, dynamic> map) {
-    for (var key in ['webdav', 'navidrome', 'emby', 'feiniu']) {
+    for (var key in ['webdav', 'navidrome', 'emby', 'feiniu', 'cassette']) {
       if (map[key] != null && map[key]['password'] != null) {
         return true;
       }

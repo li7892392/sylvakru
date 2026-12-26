@@ -210,6 +210,28 @@ class Sidebar extends StatelessWidget {
                         },
                       ),
                     ),
+
+                    SliverToBoxAdapter(
+                      child: sidebarItem(
+                        label: 'discover',
+                        leading: const Icon(Icons.explore_rounded, size: 28),
+                        content: l10n.discover,
+                        onTap: () {
+                          layersManager.switchRootLayer('discover');
+                        },
+                      ),
+                    ),
+
+                    SliverToBoxAdapter(
+                      child: sidebarItem(
+                        label: 'search',
+                        leading: const Icon(Icons.search_rounded, size: 28),
+                        content: l10n.search,
+                        onTap: () {
+                          layersManager.switchRootLayer('search');
+                        },
+                      ),
+                    ),
                     SliverToBoxAdapter(child: SizedBox(height: 5)),
                     SliverToBoxAdapter(
                       child: MyDivider(

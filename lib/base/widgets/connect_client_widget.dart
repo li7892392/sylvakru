@@ -6,6 +6,7 @@ import 'package:sylvakru/base/audio_handler.dart';
 import 'package:sylvakru/base/data/config.dart';
 import 'package:sylvakru/base/data/library.dart';
 import 'package:sylvakru/base/data/loader.dart';
+import 'package:sylvakru/base/services/cassette_client.dart';
 import 'package:sylvakru/base/services/color_manager.dart';
 import 'package:sylvakru/base/services/emby_client.dart';
 import 'package:sylvakru/base/services/feiniu_client.dart';
@@ -51,6 +52,10 @@ class _ConnectClientWidgetState extends State<ConnectClientWidget> {
       baseUrlTmp.text = config.feiniuBaseUrl ?? '';
       usernameTmp.text = config.feiniuUsername ?? '';
       passwordTmp.text = config.feiniuPassword ?? '';
+    } else if (widget.sourceType == .cassette) {
+      baseUrlTmp.text = config.cassetteBaseUrl ?? '';
+      usernameTmp.text = config.cassetteUsername ?? '';
+      passwordTmp.text = config.cassettePassword ?? '';
     }
   }
 
@@ -65,6 +70,9 @@ class _ConnectClientWidgetState extends State<ConnectClientWidget> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final passwordLabel = widget.sourceType == .cassette
+        ? l10n.subsonicKey
+        : l10n.password;
 
     return SizedBox(
       width: 300,
@@ -101,9 +109,9 @@ class _ConnectClientWidgetState extends State<ConnectClientWidget> {
 
             SizedBox(height: 10),
             isTV
-                ? fakeTextField(l10n.password, passwordTmp)
+                ? fakeTextField(passwordLabel, passwordTmp)
                 : CustomTextField(
-                    l10n.password,
+                    passwordLabel,
                     passwordTmp,
                     needObscure: true,
                     compact: false,
@@ -227,6 +235,13 @@ class _ConnectClientWidgetState extends State<ConnectClientWidget> {
       if (sourceType == widget.sourceType) {
         streamClient = null;
       }
+    } else if (widget.sourceType == .cassette) {
+      config.cassetteBaseUrl = null;
+      config.cassetteUsername = null;
+      config.cassettePassword = null;
+      if (sourceType == widget.sourceType) {
+        streamClient = null;
+      }
     }
     if (mounted) {
       Navigator.pop(context);
@@ -314,6 +329,24 @@ class _ConnectClientWidgetState extends State<ConnectClientWidget> {
         config.feiniuBaseUrl = baseUrlTmp.text;
         config.feiniuUsername = usernameTmp.text;
         config.feiniuPassword = passwordTmp.text;
+      } else if (widget.sourceType == .cassette) {
+        final tmp = streamClient;
+        final cassetteClient = CassetteClient(
+          baseUrl: baseUrlTmp.text,
+          username: usernameTmp.text,
+          password: passwordTmp.text,
+        );
+        if (!await cassetteClient.ping()) {
+          showCenterMessage(l10n.cassetteConnectionFailed);
+          streamClient = tmp;
+          return;
+        }
+        if (widget.sourceType == sourceType) {
+          streamClient = cassetteClient;
+        }
+        config.cassetteBaseUrl = baseUrlTmp.text;
+        config.cassetteUsername = usernameTmp.text;
+        config.cassettePassword = passwordTmp.text;
       }
     } catch (e) {
       if (context.mounted) {

@@ -8,6 +8,7 @@ import 'package:sylvakru/base/audio_handler.dart';
 import 'package:sylvakru/base/data/config.dart';
 import 'package:sylvakru/base/data/library.dart';
 import 'package:sylvakru/base/data/loader.dart';
+import 'package:sylvakru/base/services/cassette_client.dart';
 import 'package:sylvakru/base/services/color_manager.dart';
 import 'package:sylvakru/base/services/emby_client.dart';
 import 'package:sylvakru/base/services/feiniu_client.dart';
@@ -220,6 +221,7 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
                         _buildSourceCard(thisSourceType: .navidrome),
                         _buildSourceCard(thisSourceType: .emby),
                         _buildSourceCard(thisSourceType: .feiniu),
+                        _buildSourceCard(thisSourceType: .cassette),
                       ]),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: isCompact ? 2 : 4,
@@ -323,7 +325,8 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
             isStreamSource =
                 sourceType == .navidrome ||
                 sourceType == .emby ||
-                sourceType == .feiniu;
+                sourceType == .feiniu ||
+                sourceType == .cassette;
             isNotStreamSource = !isStreamSource;
             streamClient = null;
             if (sourceType == .navidrome && config.navidromeBaseUrl != null) {
@@ -343,6 +346,13 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
                 baseUrl: config.feiniuBaseUrl!,
                 username: config.feiniuUsername!,
                 password: config.feiniuPassword!,
+              );
+            } else if (sourceType == .cassette &&
+                config.cassetteBaseUrl != null) {
+              streamClient = CassetteClient(
+                baseUrl: config.cassetteBaseUrl!,
+                username: config.cassetteUsername!,
+                password: config.cassettePassword!,
               );
             }
             library = Library();

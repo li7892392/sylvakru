@@ -1423,6 +1423,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit'**
   String get edit;
+
+  /// No description provided for @cassette.
+  ///
+  /// In en, this message translates to:
+  /// **'Cassette'**
+  String get cassette;
+
+  /// No description provided for @subsonicKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Subsonic Key'**
+  String get subsonicKey;
+
+  /// No description provided for @cassetteConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to connect to Cassette. Check the server URL and Subsonic key.'**
+  String get cassetteConnectionFailed;
+
+  /// No description provided for @discover.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover'**
+  String get discover;
+
+  /// No description provided for @dailyRecommend.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily 30'**
+  String get dailyRecommend;
+
+  /// No description provided for @charts.
+  ///
+  /// In en, this message translates to:
+  /// **'Charts'**
+  String get charts;
+
+  /// No description provided for @downloadToServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Download to server'**
+  String get downloadToServer;
+
+  /// No description provided for @downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get downloading;
+
+  /// No description provided for @downloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed'**
+  String get downloadFailed;
+
+  /// No description provided for @addedToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the library'**
+  String get addedToLibrary;
+
+  /// No description provided for @cassetteRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a Cassette server first'**
+  String get cassetteRequired;
+
+  /// No description provided for @trackNotInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'This track is not in the server library yet. Download it first.'**
+  String get trackNotInLibrary;
+
+  /// No description provided for @online.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get online;
+
+  /// No description provided for @onlineSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search online music'**
+  String get onlineSearchHint;
+
+  /// No description provided for @loadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load'**
+  String get loadFailed;
+
+  /// No description provided for @loadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get loadMore;
+
+  /// No description provided for @nothingHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get nothingHere;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
 }
 
 class _AppLocalizationsDelegate

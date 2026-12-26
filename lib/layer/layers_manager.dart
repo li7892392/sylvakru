@@ -16,6 +16,7 @@ import 'package:sylvakru/landscape_view/sidebar.dart';
 import 'package:sylvakru/layer/about_layer.dart';
 import 'package:sylvakru/layer/albums_layer.dart';
 import 'package:sylvakru/layer/artists_layer.dart';
+import 'package:sylvakru/layer/discover_layer.dart';
 import 'package:sylvakru/layer/folders_layer.dart';
 import 'package:sylvakru/layer/font_picker_layer.dart';
 import 'package:sylvakru/layer/home_layer.dart';
@@ -25,6 +26,7 @@ import 'package:sylvakru/layer/premium_layer.dart';
 import 'package:sylvakru/layer/frequently_layer.dart';
 import 'package:sylvakru/layer/recently_layer.dart';
 import 'package:sylvakru/layer/settings_layer.dart';
+import 'package:sylvakru/layer/search_layer.dart';
 import 'package:sylvakru/layer/single_album_layer.dart';
 import 'package:sylvakru/layer/single_artist_layer.dart';
 import 'package:sylvakru/layer/single_folder_layer.dart';
@@ -142,6 +144,10 @@ class LayersManager {
         return PlaylistsLayer(key: GlobalKey());
       } else if (label == 'settings') {
         return SettingsLayer(key: GlobalKey());
+      } else if (label == 'discover') {
+        return DiscoverLayer(key: GlobalKey());
+      } else if (label == 'search') {
+        return SearchLayer(key: GlobalKey());
       } else {
         return SinglePlaylistLayer(
           key: GlobalKey(),

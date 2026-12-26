@@ -15,6 +15,8 @@ String getSourceTypeDisplayName(AppLocalizations l10n, SourceType sourceType) {
       return 'Emby';
     case .feiniu:
       return l10n.feiniuMusic;
+    case .cassette:
+      return l10n.cassette;
   }
 }
 
@@ -30,5 +32,7 @@ AssetImage getSourceTypeImage(SourceType sourceType) {
       return embyImage;
     case .feiniu:
       return feiniuImage;
+    case .cassette:
+      return serverImage;
   }
 }
