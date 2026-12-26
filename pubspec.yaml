@@ -20,10 +20,9 @@ version: 4.6.2+14
 
 environment:
   sdk: ^3.11.0
-  # Specify a fixed version to ensure consistent behavior.
-  # If you want to use a newer version, add ^ before the version number,
-  # or directly set the version you want.
-  flutter: 3.50.1
+  # Specify a minimum version to keep builds consistent while allowing patch
+  # SDK updates (e.g. 3.50.4).
+  flutter: '>=3.50.1'
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions

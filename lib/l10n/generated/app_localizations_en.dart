@@ -751,4 +751,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get search => 'Search';
+
+  @override
+  String get bluetoothLyrics => 'Car Bluetooth Lyrics';
+
+  @override
+  String get bluetoothLyricsDescription =>
+      'Show the current lyric line in the Bluetooth media metadata on a car head unit.';
+
+  @override
+  String get bluetoothLyricsLayout => 'Lyrics Layout';
+
+  @override
+  String get bluetoothLyricsLayoutTitle => 'Lyrics in Title';
+
+  @override
+  String get bluetoothLyricsLayoutTitleDesc =>
+      'Title=lyric · Artist=song-artist · Album=album';
+
+  @override
+  String get bluetoothLyricsLayoutArtist => 'Lyrics in Artist';
+
+  @override
+  String get bluetoothLyricsLayoutArtistDesc =>
+      'Title=song · Artist=lyric · Album=artist-album';
+
+  @override
+  String get bluetoothLyricsLayoutAlbum => 'Lyrics in Album';
+
+  @override
+  String get bluetoothLyricsLayoutAlbumDesc =>
+      'Title=song-artist · Artist=album · Album=lyric';
+
+  @override
+  String get bluetoothLyricsOffset => 'Bluetooth Delay Offset';
+
+  @override
+  String get bluetoothLyricsOffsetHint =>
+      'Higher values switch lyrics later, to compensate for Bluetooth audio delay.';
+
+  @override
+  String get bluetoothLyricsMaxChars => 'Max Characters per Line';
+
+  @override
+  String bluetoothLyricsMaxCharsValue(Object count) {
+    return '$count characters';
+  }
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sylvakru/base/audio_handler.dart';
+import 'package:sylvakru/base/services/bluetooth_lyrics.dart';
 import 'package:sylvakru/base/services/color_manager.dart';
 import 'package:sylvakru/base/services/interaction.dart';
 import 'package:sylvakru/base/widgets/lyric_list_view.dart';
@@ -123,6 +124,23 @@ class Setting {
 
     lyricWaveEnabledNotifier.value =
         json['lyricsWave'] as bool? ?? lyricWaveEnabledNotifier.value;
+
+    bluetoothLyricsEnabledNotifier.value =
+        json['bluetoothLyrics'] as bool? ?? false;
+    final bluetoothLyricsLayout = json['bluetoothLyricsLayout'] as String?;
+    bluetoothLyricsLayoutNotifier.value = BluetoothLyricsLayout.values
+        .firstWhere(
+          (layout) => layout.name == bluetoothLyricsLayout,
+          orElse: () => BluetoothLyricsLayout.titleLyric,
+        );
+    bluetoothLyricsOffsetMsNotifier.value = clampBluetoothLyricsOffsetMs(
+      (json['bluetoothLyricsOffsetMs'] as num?)?.toInt() ??
+          bluetoothLyricsDefaultOffsetMs,
+    );
+    bluetoothLyricsMaxCharsNotifier.value = clampBluetoothLyricsMaxChars(
+      (json['bluetoothLyricsMaxChars'] as num?)?.toInt() ??
+          bluetoothLyricsDefaultMaxChars,
+    );
   }
 
   void save() {
@@ -161,6 +179,11 @@ class Setting {
         'controlCenterLyrics': controlCenterLyricsNotifier.value,
 
         'lyricsWave': lyricWaveEnabledNotifier.value,
+
+        'bluetoothLyrics': bluetoothLyricsEnabledNotifier.value,
+        'bluetoothLyricsLayout': bluetoothLyricsLayoutNotifier.value.name,
+        'bluetoothLyricsOffsetMs': bluetoothLyricsOffsetMsNotifier.value,
+        'bluetoothLyricsMaxChars': bluetoothLyricsMaxCharsNotifier.value,
       }),
     );
   }

@@ -237,5 +237,57 @@
   "loadFailed": "加载失败",
   "loadMore": "加载更多",
   "nothingHere": "暂无内容",
-  "search": "搜索"
+  "search": "搜索",
+  "@bluetoothLyrics": {
+    "description": "设置标题"
+  },
+  "bluetoothLyrics": "车载蓝牙歌词",
+  "@bluetoothLyricsDescription": {
+    "description": "设置说明"
+  },
+  "bluetoothLyricsDescription": "通过蓝牙媒体信息，在车机上显示当前歌词。",
+  "@bluetoothLyricsLayout": {
+    "description": "设置标题"
+  },
+  "bluetoothLyricsLayout": "歌词布局",
+  "@bluetoothLyricsLayoutTitle": {
+    "description": "布局名称"
+  },
+  "bluetoothLyricsLayoutTitle": "标题显示歌词",
+  "@bluetoothLyricsLayoutTitleDesc": {
+    "description": "布局说明"
+  },
+  "bluetoothLyricsLayoutTitleDesc": "标题=歌词 · 艺术家=歌名-歌手 · 专辑=专辑",
+  "@bluetoothLyricsLayoutArtist": {
+    "description": "布局名称"
+  },
+  "bluetoothLyricsLayoutArtist": "艺术家显示歌词",
+  "@bluetoothLyricsLayoutArtistDesc": {
+    "description": "布局说明"
+  },
+  "bluetoothLyricsLayoutArtistDesc": "标题=歌名 · 艺术家=歌词 · 专辑=歌手-专辑",
+  "@bluetoothLyricsLayoutAlbum": {
+    "description": "布局名称"
+  },
+  "bluetoothLyricsLayoutAlbum": "专辑显示歌词",
+  "@bluetoothLyricsLayoutAlbumDesc": {
+    "description": "布局说明"
+  },
+  "bluetoothLyricsLayoutAlbumDesc": "标题=歌名-歌手 · 艺术家=专辑 · 专辑=歌词",
+  "@bluetoothLyricsOffset": {
+    "description": "设置标题"
+  },
+  "bluetoothLyricsOffset": "蓝牙延迟偏移",
+  "@bluetoothLyricsOffsetHint": {
+    "description": "设置提示"
+  },
+  "bluetoothLyricsOffsetHint": "数值越大，歌词切换越晚，用于抵消蓝牙音频延迟。",
+  "@bluetoothLyricsMaxChars": {
+    "description": "设置标题"
+  },
+  "bluetoothLyricsMaxChars": "单行字数限制",
+  "@bluetoothLyricsMaxCharsValue": {
+    "description": "带数量的值"
+  },
+  "bluetoothLyricsMaxCharsValue": "{count} 个字符"
 }

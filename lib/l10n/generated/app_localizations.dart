@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1531,6 +1528,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search'**
   String get search;
+
+  /// Setting title
+  ///
+  /// In en, this message translates to:
+  /// **'Car Bluetooth Lyrics'**
+  String get bluetoothLyrics;
+
+  /// Setting description
+  ///
+  /// In en, this message translates to:
+  /// **'Show the current lyric line in the Bluetooth media metadata on a car head unit.'**
+  String get bluetoothLyricsDescription;
+
+  /// Setting title
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics Layout'**
+  String get bluetoothLyricsLayout;
+
+  /// Layout name
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics in Title'**
+  String get bluetoothLyricsLayoutTitle;
+
+  /// Layout description
+  ///
+  /// In en, this message translates to:
+  /// **'Title=lyric · Artist=song-artist · Album=album'**
+  String get bluetoothLyricsLayoutTitleDesc;
+
+  /// Layout name
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics in Artist'**
+  String get bluetoothLyricsLayoutArtist;
+
+  /// Layout description
+  ///
+  /// In en, this message translates to:
+  /// **'Title=song · Artist=lyric · Album=artist-album'**
+  String get bluetoothLyricsLayoutArtistDesc;
+
+  /// Layout name
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics in Album'**
+  String get bluetoothLyricsLayoutAlbum;
+
+  /// Layout description
+  ///
+  /// In en, this message translates to:
+  /// **'Title=song-artist · Artist=album · Album=lyric'**
+  String get bluetoothLyricsLayoutAlbumDesc;
+
+  /// Setting title
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth Delay Offset'**
+  String get bluetoothLyricsOffset;
+
+  /// Setting hint
+  ///
+  /// In en, this message translates to:
+  /// **'Higher values switch lyrics later, to compensate for Bluetooth audio delay.'**
+  String get bluetoothLyricsOffsetHint;
+
+  /// Setting title
+  ///
+  /// In en, this message translates to:
+  /// **'Max Characters per Line'**
+  String get bluetoothLyricsMaxChars;
+
+  /// Value with count
+  ///
+  /// In en, this message translates to:
+  /// **'{count} characters'**
+  String bluetoothLyricsMaxCharsValue(Object count);
 }
 
 class _AppLocalizationsDelegate

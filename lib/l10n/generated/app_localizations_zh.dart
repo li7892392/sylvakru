@@ -740,4 +740,45 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get search => '搜索';
+
+  @override
+  String get bluetoothLyrics => '车载蓝牙歌词';
+
+  @override
+  String get bluetoothLyricsDescription => '通过蓝牙媒体信息，在车机上显示当前歌词。';
+
+  @override
+  String get bluetoothLyricsLayout => '歌词布局';
+
+  @override
+  String get bluetoothLyricsLayoutTitle => '标题显示歌词';
+
+  @override
+  String get bluetoothLyricsLayoutTitleDesc => '标题=歌词 · 艺术家=歌名-歌手 · 专辑=专辑';
+
+  @override
+  String get bluetoothLyricsLayoutArtist => '艺术家显示歌词';
+
+  @override
+  String get bluetoothLyricsLayoutArtistDesc => '标题=歌名 · 艺术家=歌词 · 专辑=歌手-专辑';
+
+  @override
+  String get bluetoothLyricsLayoutAlbum => '专辑显示歌词';
+
+  @override
+  String get bluetoothLyricsLayoutAlbumDesc => '标题=歌名-歌手 · 艺术家=专辑 · 专辑=歌词';
+
+  @override
+  String get bluetoothLyricsOffset => '蓝牙延迟偏移';
+
+  @override
+  String get bluetoothLyricsOffsetHint => '数值越大，歌词切换越晚，用于抵消蓝牙音频延迟。';
+
+  @override
+  String get bluetoothLyricsMaxChars => '单行字数限制';
+
+  @override
+  String bluetoothLyricsMaxCharsValue(Object count) {
+    return '$count 个字符';
+  }
 }

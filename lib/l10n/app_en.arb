@@ -293,5 +293,57 @@
   "loadFailed": "Failed to load",
   "loadMore": "Load more",
   "nothingHere": "Nothing here yet",
-  "search": "Search"
+  "search": "Search",
+  "@bluetoothLyrics": {
+    "description": "Setting title"
+  },
+  "bluetoothLyrics": "Car Bluetooth Lyrics",
+  "@bluetoothLyricsDescription": {
+    "description": "Setting description"
+  },
+  "bluetoothLyricsDescription": "Show the current lyric line in the Bluetooth media metadata on a car head unit.",
+  "@bluetoothLyricsLayout": {
+    "description": "Setting title"
+  },
+  "bluetoothLyricsLayout": "Lyrics Layout",
+  "@bluetoothLyricsLayoutTitle": {
+    "description": "Layout name"
+  },
+  "bluetoothLyricsLayoutTitle": "Lyrics in Title",
+  "@bluetoothLyricsLayoutTitleDesc": {
+    "description": "Layout description"
+  },
+  "bluetoothLyricsLayoutTitleDesc": "Title=lyric · Artist=song-artist · Album=album",
+  "@bluetoothLyricsLayoutArtist": {
+    "description": "Layout name"
+  },
+  "bluetoothLyricsLayoutArtist": "Lyrics in Artist",
+  "@bluetoothLyricsLayoutArtistDesc": {
+    "description": "Layout description"
+  },
+  "bluetoothLyricsLayoutArtistDesc": "Title=song · Artist=lyric · Album=artist-album",
+  "@bluetoothLyricsLayoutAlbum": {
+    "description": "Layout name"
+  },
+  "bluetoothLyricsLayoutAlbum": "Lyrics in Album",
+  "@bluetoothLyricsLayoutAlbumDesc": {
+    "description": "Layout description"
+  },
+  "bluetoothLyricsLayoutAlbumDesc": "Title=song-artist · Artist=album · Album=lyric",
+  "@bluetoothLyricsOffset": {
+    "description": "Setting title"
+  },
+  "bluetoothLyricsOffset": "Bluetooth Delay Offset",
+  "@bluetoothLyricsOffsetHint": {
+    "description": "Setting hint"
+  },
+  "bluetoothLyricsOffsetHint": "Higher values switch lyrics later, to compensate for Bluetooth audio delay.",
+  "@bluetoothLyricsMaxChars": {
+    "description": "Setting title"
+  },
+  "bluetoothLyricsMaxChars": "Max Characters per Line",
+  "@bluetoothLyricsMaxCharsValue": {
+    "description": "Value with count"
+  },
+  "bluetoothLyricsMaxCharsValue": "{count} characters"
 }

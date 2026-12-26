@@ -11,6 +11,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:sylvakru/base/data/loader.dart';
 import 'package:sylvakru/base/data/playlist.dart';
 import 'package:sylvakru/base/services/background_task_service.dart';
+import 'package:sylvakru/base/services/bluetooth_lyrics.dart';
 import 'package:sylvakru/base/services/home_widget_service.dart';
 import 'package:sylvakru/base/services/my_window_listener.dart';
 import 'package:sylvakru/base/services/picture_service.dart';
@@ -127,6 +128,13 @@ class MyAudioHandler extends BaseAudioHandler {
   // widget only reloads when the simultaneous-lyric set actually changes.
   String _lastWidgetLyricsActive = '-1';
 
+  // Bluetooth car lyrics state: last raw player position, the line currently
+  // pushed to the media session, and a counter rotated into the media id on
+  // every line change so head units that cache metadata refresh it.
+  Duration _lastRawPosition = Duration.zero;
+  int _bluetoothLineIndex = -1;
+  int _bluetoothRevision = 0;
+
   File? _playQueueState;
   late File _playState;
   late File _equalizerState;
@@ -226,6 +234,7 @@ class MyAudioHandler extends BaseAudioHandler {
         currentSongNotifier.value!.parsedLyrics == null) {
       return;
     }
+    _lastRawPosition = position;
     int tmp = currentLyricsIndexNotifier.value;
     final lines = currentSong.parsedLyrics!.lines;
 
@@ -244,6 +253,22 @@ class MyAudioHandler extends BaseAudioHandler {
     final widgetActive = active.isEmpty ? '-1' : active.join(',');
     final widgetActiveChanged = widgetActive != _lastWidgetLyricsActive;
     _lastWidgetLyricsActive = widgetActive;
+
+    // Car head units get their own line, shifted by the Bluetooth delay, so
+    // this runs before the fast-path return below.
+    if (bluetoothLyricsEnabledNotifier.value) {
+      final btIndex = lyricLineIndexAt(
+        lines,
+        position -
+            Duration(milliseconds: bluetoothLyricsOffsetMsNotifier.value),
+      );
+      if (btIndex != _bluetoothLineIndex) {
+        _bluetoothLineIndex = btIndex;
+        _bluetoothRevision++;
+        updateServiceMediaItem(currentSong, bluetoothLineIndex: btIndex);
+        updatePlaybackState();
+      }
+    }
 
     if (tmp >= 0 &&
         tmp + 1 < lines.length &&
@@ -272,7 +297,8 @@ class MyAudioHandler extends BaseAudioHandler {
     if (indexChanged) {
       currentLyricsIndexNotifier.value = current;
 
-      if (controlCenterLyricsNotifier.value) {
+      if (controlCenterLyricsNotifier.value &&
+          !bluetoothLyricsEnabledNotifier.value) {
         updateServiceMediaItem(currentSong, lyric: lines[current].text);
         updatePlaybackState();
       }
@@ -785,6 +811,12 @@ class MyAudioHandler extends BaseAudioHandler {
 
     await _setLyricsAndUpdateColors(currentSong);
 
+    _lastRawPosition = start ?? Duration.zero;
+    _bluetoothRevision++;
+    _bluetoothLineIndex = bluetoothLyricsEnabledNotifier.value
+        ? _bluetoothLineIndexFor(currentSong, _lastRawPosition)
+        : -1;
+
     currentSongNotifier.value = currentSong;
 
     currentLyricsIndexNotifier.value = -1;
@@ -852,23 +884,102 @@ class MyAudioHandler extends BaseAudioHandler {
     loadingSong = false;
   }
 
-  void updateServiceMediaItem(MyAudioMetadata currentSong, {String? lyric}) {
+  void updateServiceMediaItem(
+    MyAudioMetadata currentSong, {
+    String? lyric,
+    int? bluetoothLineIndex,
+  }) {
     Uri? artUri;
 
     if (currentSong.picture.isExist) {
       artUri = File(currentSong.picture.path).uri;
     }
 
+    var title = lyric ?? getTitle(currentSong);
+    var artist = getArtist(currentSong);
+    var album = getAlbum(currentSong);
+    var mediaId = currentSong.id;
+
+    // Bluetooth car head units get the lyric line in the configured field,
+    // with the media id rotated on every line change so units that ignore
+    // same-id metadata updates still refresh.
+    if (bluetoothLyricsEnabledNotifier.value) {
+      final lines = currentSong.parsedLyrics?.lines;
+      final lineIndex =
+          bluetoothLineIndex ??
+          _bluetoothLineIndexFor(currentSong, _lastRawPosition);
+      if (lines != null && lineIndex >= 0 && lineIndex < lines.length) {
+        final line = formatBluetoothLyricLine(
+          lines[lineIndex].text,
+          bluetoothLyricsMaxCharsNotifier.value,
+        );
+        if (line.isNotEmpty) {
+          final fields = buildBluetoothLyricsMetadata(
+            layout: bluetoothLyricsLayoutNotifier.value,
+            lyricLine: line,
+            songTitle: getTitle(currentSong),
+            artist: getArtist(currentSong),
+            album: getAlbum(currentSong),
+          );
+          title = fields.title;
+          artist = fields.artist;
+          album = fields.album;
+          mediaId = '${currentSong.id}#bt$_bluetoothRevision';
+        }
+      }
+    }
+
     mediaItem.add(
       MediaItem(
-        id: currentSong.id,
-        title: lyric ?? getTitle(currentSong),
-        artist: getArtist(currentSong),
-        album: getAlbum(currentSong),
+        id: mediaId,
+        title: title,
+        artist: artist,
+        album: album,
         artUri: artUri, // file:// URI
         duration: currentSong.duration,
       ),
     );
+  }
+
+  Duration _bluetoothLyricPosition(
+    MyAudioMetadata song,
+    Duration rawPosition,
+  ) {
+    return rawPosition +
+        Duration(
+          milliseconds:
+              song.lyricsTimeOffset - bluetoothLyricsOffsetMsNotifier.value,
+        );
+  }
+
+  int _bluetoothLineIndexFor(MyAudioMetadata song, Duration rawPosition) {
+    final lines = song.parsedLyrics?.lines;
+    if (lines == null) {
+      return -1;
+    }
+    return lyricLineIndexAt(lines, _bluetoothLyricPosition(song, rawPosition));
+  }
+
+  /// Re-pushes the current media item after a Bluetooth-lyrics setting
+  /// changed (toggle, layout, delay offset, character limit) so a connected
+  /// head unit reflects it immediately and a fresh media id forces a reload.
+  void refreshServiceMediaItem() {
+    final song = currentSongNotifier.value;
+    if (song == null) {
+      return;
+    }
+
+    _bluetoothLineIndex = bluetoothLyricsEnabledNotifier.value
+        ? _bluetoothLineIndexFor(song, _lastRawPosition)
+        : -1;
+    _bluetoothRevision++;
+    updateServiceMediaItem(
+      song,
+      bluetoothLineIndex: _bluetoothLineIndex >= 0
+          ? _bluetoothLineIndex
+          : null,
+    );
+    updatePlaybackState();
   }
 
   @override

@@ -8,6 +8,7 @@ import 'package:sylvakru/base/audio_handler.dart';
 import 'package:sylvakru/base/data/config.dart';
 import 'package:sylvakru/base/data/playlist.dart';
 import 'package:sylvakru/base/services/cassette_client.dart';
+import 'package:sylvakru/base/services/bluetooth_lyrics.dart';
 import 'package:sylvakru/base/services/color_manager.dart';
 import 'package:sylvakru/base/app.dart';
 import 'package:sylvakru/base/asset_images.dart';
@@ -79,10 +80,10 @@ class _SettingsListState extends State<SettingsList> {
                   subtitle: Text(
                     l10n.settingCount(
                       (Platform.isAndroid
-                              ? 17
+                              ? 18
                               : Platform.isIOS
-                              ? 16
-                              : 15) +
+                              ? 17
+                              : 16) +
                           (isNotStreamSource ? 1 : 0),
                     ),
                     style: TextStyle(fontSize: 12),
@@ -142,6 +143,31 @@ class _SettingsListState extends State<SettingsList> {
 
         sliverBox(
           paddingIfNeed(isLandscape, controlCenterLyricsListTile(l10n)),
+        ),
+
+        sliverBox(
+          paddingIfNeed(isLandscape, bluetoothLyricsListTile(l10n)),
+        ),
+
+        ValueListenableBuilder<bool>(
+          valueListenable: bluetoothLyricsEnabledNotifier,
+          builder: (context, enabled, child) {
+            if (!enabled) {
+              return const SliverToBoxAdapter(child: SizedBox.shrink());
+            }
+            return SliverToBoxAdapter(
+              child: paddingIfNeed(
+                isLandscape,
+                Column(
+                  children: [
+                    bluetoothLyricsLayoutListTile(context, l10n),
+                    bluetoothLyricsOffsetListTile(context, l10n),
+                    bluetoothLyricsMaxCharsListTile(context, l10n),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
 
         sliverBox(paddingIfNeed(isLandscape, lyricsWaveListTile(l10n))),
@@ -618,6 +644,329 @@ class _SettingsListState extends State<SettingsList> {
           ),
         );
       },
+    );
+  }
+
+  Widget bluetoothLyricsListTile(AppLocalizations l10n) {
+    return ListTile(
+      leading: Icon(Icons.bluetooth_audio_rounded, size: iconSize),
+      title: Text(l10n.bluetoothLyrics),
+      subtitle: Text(
+        l10n.bluetoothLyricsDescription,
+        style: const TextStyle(fontSize: 12),
+      ),
+      trailing: SizedBox(
+        width: 50,
+        child: MySwitch(
+          valueNotifier: bluetoothLyricsEnabledNotifier,
+          onToggleCallBack: () {
+            setting.save();
+            audioHandler.refreshServiceMediaItem();
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget bluetoothLyricsLayoutListTile(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    return ValueListenableBuilder<BluetoothLyricsLayout>(
+      valueListenable: bluetoothLyricsLayoutNotifier,
+      builder: (context, layout, child) {
+        return ListTile(
+          leading: Icon(Icons.view_list_rounded, size: iconSize),
+          title: Text(l10n.bluetoothLyricsLayout),
+          subtitle: Text(_bluetoothLyricsLayoutName(l10n, layout)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => _showBluetoothLyricsLayoutDialog(context),
+        );
+      },
+    );
+  }
+
+  Widget bluetoothLyricsOffsetListTile(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    return ValueListenableBuilder<int>(
+      valueListenable: bluetoothLyricsOffsetMsNotifier,
+      builder: (context, offset, child) {
+        return ListTile(
+          leading: Icon(Icons.timer_outlined, size: iconSize),
+          title: Text(l10n.bluetoothLyricsOffset),
+          subtitle: Text(formatBluetoothOffset(offset)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => _showBluetoothLyricsOffsetDialog(context),
+        );
+      },
+    );
+  }
+
+  Widget bluetoothLyricsMaxCharsListTile(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    return ValueListenableBuilder<int>(
+      valueListenable: bluetoothLyricsMaxCharsNotifier,
+      builder: (context, maxChars, child) {
+        return ListTile(
+          leading: Icon(Icons.short_text_rounded, size: iconSize),
+          title: Text(l10n.bluetoothLyricsMaxChars),
+          subtitle: Text(l10n.bluetoothLyricsMaxCharsValue(maxChars)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => _showBluetoothLyricsMaxCharsDialog(context),
+        );
+      },
+    );
+  }
+
+  String _bluetoothLyricsLayoutName(
+    AppLocalizations l10n,
+    BluetoothLyricsLayout layout,
+  ) {
+    switch (layout) {
+      case BluetoothLyricsLayout.titleLyric:
+        return l10n.bluetoothLyricsLayoutTitle;
+      case BluetoothLyricsLayout.artistLyric:
+        return l10n.bluetoothLyricsLayoutArtist;
+      case BluetoothLyricsLayout.albumLyric:
+        return l10n.bluetoothLyricsLayoutAlbum;
+    }
+  }
+
+  String _bluetoothLyricsLayoutDescription(
+    AppLocalizations l10n,
+    BluetoothLyricsLayout layout,
+  ) {
+    switch (layout) {
+      case BluetoothLyricsLayout.titleLyric:
+        return l10n.bluetoothLyricsLayoutTitleDesc;
+      case BluetoothLyricsLayout.artistLyric:
+        return l10n.bluetoothLyricsLayoutArtistDesc;
+      case BluetoothLyricsLayout.albumLyric:
+        return l10n.bluetoothLyricsLayoutAlbumDesc;
+    }
+  }
+
+  void _showBluetoothLyricsLayoutDialog(BuildContext context) {
+    showAnimationDialog(
+      context: context,
+      child: Builder(
+        builder: (dialogContext) {
+          final l10n = AppLocalizations.of(dialogContext);
+          return SizedBox(
+            width: 340,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 15,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 35,
+                    child: Text(
+                      l10n.bluetoothLyricsLayout,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  for (final layout in BluetoothLyricsLayout.values)
+                    ListTile(
+                      title: Text(_bluetoothLyricsLayoutName(l10n, layout)),
+                      subtitle: Text(
+                        _bluetoothLyricsLayoutDescription(l10n, layout),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      trailing:
+                          bluetoothLyricsLayoutNotifier.value == layout
+                          ? const Icon(Icons.check)
+                          : null,
+                      onTap: () {
+                        bluetoothLyricsLayoutNotifier.value = layout;
+                        setting.save();
+                        audioHandler.refreshServiceMediaItem();
+                        Navigator.pop(dialogContext);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showBluetoothLyricsOffsetDialog(BuildContext context) {
+    var current = bluetoothLyricsOffsetMsNotifier.value.toDouble();
+    showAnimationDialog(
+      context: context,
+      child: StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final l10n = AppLocalizations.of(dialogContext);
+          return SizedBox(
+            width: 340,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 15, 20, 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 35,
+                    child: Text(
+                      l10n.bluetoothLyricsOffset,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    formatBluetoothOffset(current.round()),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.bluetoothLyricsOffsetHint,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  Slider(
+                    value: current,
+                    min: bluetoothLyricsMinOffsetMs.toDouble(),
+                    max: bluetoothLyricsMaxOffsetMs.toDouble(),
+                    divisions:
+                        (bluetoothLyricsMaxOffsetMs -
+                                bluetoothLyricsMinOffsetMs) ~/
+                            100,
+                    label: formatBluetoothOffset(current.round()),
+                    onChanged: (value) {
+                      setDialogState(() => current = value);
+                    },
+                    onChangeEnd: (value) {
+                      bluetoothLyricsOffsetMsNotifier.value =
+                          clampBluetoothLyricsOffsetMs(value.round());
+                      setting.save();
+                      audioHandler.refreshServiceMediaItem();
+                    },
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        formatBluetoothOffset(bluetoothLyricsMinOffsetMs),
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      Text(
+                        formatBluetoothOffset(bluetoothLyricsMaxOffsetMs),
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: Text(l10n.confirm),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showBluetoothLyricsMaxCharsDialog(BuildContext context) {
+    var current = bluetoothLyricsMaxCharsNotifier.value.toDouble();
+    showAnimationDialog(
+      context: context,
+      child: StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final l10n = AppLocalizations.of(dialogContext);
+          return SizedBox(
+            width: 340,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 15, 20, 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 35,
+                    child: Text(
+                      l10n.bluetoothLyricsMaxChars,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    l10n.bluetoothLyricsMaxCharsValue(current.round()),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Slider(
+                    value: current,
+                    min: bluetoothLyricsMinMaxChars.toDouble(),
+                    max: bluetoothLyricsMaxMaxChars.toDouble(),
+                    divisions:
+                        bluetoothLyricsMaxMaxChars -
+                        bluetoothLyricsMinMaxChars,
+                    label: l10n.bluetoothLyricsMaxCharsValue(current.round()),
+                    onChanged: (value) {
+                      setDialogState(() => current = value);
+                    },
+                    onChangeEnd: (value) {
+                      bluetoothLyricsMaxCharsNotifier.value =
+                          clampBluetoothLyricsMaxChars(value.round());
+                      setting.save();
+                      audioHandler.refreshServiceMediaItem();
+                    },
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        l10n.bluetoothLyricsMaxCharsValue(
+                          bluetoothLyricsMinMaxChars,
+                        ),
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      Text(
+                        l10n.bluetoothLyricsMaxCharsValue(
+                          bluetoothLyricsMaxMaxChars,
+                        ),
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: Text(l10n.confirm),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
