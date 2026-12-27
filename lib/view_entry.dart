@@ -18,6 +18,7 @@ import 'package:sylvakru/base/services/navidrome_client.dart';
 import 'package:sylvakru/base/services/stream_client.dart';
 import 'package:sylvakru/base/services/system_ui_service.dart';
 import 'package:sylvakru/base/services/taskbar_service.dart';
+import 'package:sylvakru/base/utils/back_navigation.dart';
 import 'package:sylvakru/base/utils/media_query.dart';
 import 'package:sylvakru/base/utils/source_type.dart';
 import 'package:sylvakru/base/widgets/connect_client_widget.dart';
@@ -49,6 +50,7 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
     if (Platform.isAndroid) {
       WidgetsBinding.instance.addObserver(this);
     }
+    layersManager.navigationNotifier.addListener(_resetExitConfirmation);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       scheduleAutoUpdateCheck();
@@ -68,10 +70,17 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    layersManager.navigationNotifier.removeListener(_resetExitConfirmation);
     if (Platform.isAndroid) {
       WidgetsBinding.instance.removeObserver(this);
     }
     super.dispose();
+  }
+
+  void _resetExitConfirmation() {
+    systemCanPop = false;
+    _exitTimer?.cancel();
+    _exitTimer = null;
   }
 
   @override
@@ -96,36 +105,62 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
     if (!Platform.isAndroid) {
       return view();
     }
-    return PopScope(
-      canPop: false,
-      key: ValueKey(keyValue),
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop | isTyping | isTV) {
-          return;
-        }
-        if (portraitKey.currentState?.isDrawerOpen ?? false) {
-          portraitKey.currentState?.closeDrawer();
-          return;
-        }
-        if (await layersManager.popDetail(sidebarHighlighLabel.value)) {
-          return;
-        }
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        layersManager.navigationNotifier,
+        sidebarHighlighLabel,
+        viewModeNotifier,
+        sidebarDefaultItemNotifier,
+      ]),
+      builder: (context, _) {
+        final currentRootLabel = sidebarHighlighLabel.value;
+        final canUseSystemBack = shouldUseSystemBack(
+          isTv: isTV,
+          firstLaunch: firstLaunch,
+          normalViewMode: viewModeNotifier.value == ViewMode.normal,
+          currentRootLabel: currentRootLabel,
+          firstScreenLabel: sidebarDefaultItemNotifier.value,
+          hasDetail: layersManager.hasDetail(currentRootLabel),
+        );
+        return PopScope(
+          canPop: canUseSystemBack,
+          key: ValueKey(keyValue),
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop || canUseSystemBack || isTyping || isTV) {
+              return;
+            }
+            final scaffold = portraitKey.currentState;
+            if (scaffold?.isDrawerOpen ?? false) {
+              _resetExitConfirmation();
+              scaffold?.closeDrawer();
+              return;
+            }
+            // The detail route lives in a nested Navigator. Pop it in this
+            // callback, before any async background work, so one back gesture
+            // is enough.
+            if (layersManager.popDetailSync(currentRootLabel)) {
+              _resetExitConfirmation();
+              return;
+            }
 
-        if (systemCanPop) {
-          systemCanPop = false;
-          _exitTimer?.cancel();
-          SystemNavigator.pop();
-        } else {
-          systemCanPop = true;
-          if (context.mounted) {
-            showCenterMessage(AppLocalizations.of(context).tapAgain);
-          }
-          _exitTimer = Timer(const Duration(seconds: 2), () {
-            systemCanPop = false;
-          });
-        }
+            if (systemCanPop) {
+              systemCanPop = false;
+              _exitTimer?.cancel();
+              SystemNavigator.pop();
+            } else {
+              systemCanPop = true;
+              if (context.mounted) {
+                showCenterMessage(AppLocalizations.of(context).tapAgain);
+              }
+              _exitTimer = Timer(const Duration(seconds: 2), () {
+                systemCanPop = false;
+                _exitTimer = null;
+              });
+            }
+          },
+          child: view(),
+        );
       },
-      child: view(),
     );
   }
 

@@ -65,6 +65,17 @@ class LayersManager {
   final backgroundChangeNotifier = ValueNotifier(0);
   final switchNotifier = ValueNotifier(0);
 
+  /// Bumped whenever a root layer or a detail layer opens/closes, so the
+  /// top-level back handler can recompute whether the system should handle
+  /// back without waiting for a frame.
+  final navigationNotifier = ValueNotifier(0);
+
+  bool hasDetail(String label) {
+    final rootLayer = rootLayerMap[label];
+    if (rootLayer == null) return false;
+    return detailWidgetMap[rootLayer] != null;
+  }
+
   Widget createPage(Widget layer) {
     final layerInfo = layerInfoMap.putIfAbsent(
       layer,
@@ -175,6 +186,7 @@ class LayersManager {
 
     sidebarHighlighLabel.value = label;
     switchNotifier.value++;
+    navigationNotifier.value++;
     updateBackground();
   }
 
@@ -215,7 +227,7 @@ class LayersManager {
     }
   }
 
-  void pushDetail(String label, dynamic detail) async {
+  void pushDetail(String label, dynamic detail) {
     if (viewModeNotifier.value == .bigPicture) {
       return;
     }
@@ -273,8 +285,6 @@ class LayersManager {
     }
     detailWidgetMap[rootLayer] = detailLayer;
 
-    await layersManager.updateBackground();
-
     final detailPage = createPage(detailLayer);
     rootKey.currentState?.push(
       DynamicDetailRoute(
@@ -287,12 +297,21 @@ class LayersManager {
         label: label,
       ),
     );
+    navigationNotifier.value++;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       visibleNotifier.value = false;
     });
+    // Detail is on the nested navigator now; background work must not block the
+    // route push (or a back gesture during the push would hit a route-less map).
+    unawaited(updateBackground());
   }
 
-  Future<bool> popDetail(String label, {bool executePop = true}) async {
+  /// Removes a detail layer and starts its route pop synchronously.
+  ///
+  /// The back gesture must see the pop in the same frame, so this method never
+  /// awaits background color extraction. [updateBackground] is kicked off
+  /// after [NavigatorState.pop] and is allowed to finish later.
+  bool popDetailSync(String label, {bool executePop = true}) {
     if (rootLayerMap[label] == null) {
       return false;
     }
@@ -330,16 +349,24 @@ class LayersManager {
       }
     }
 
-    await layersManager.updateBackground();
-
     if ((rootKey.currentState?.canPop() ?? false) && executePop) {
       rootKey.currentState?.pop();
     }
+    navigationNotifier.value++;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       visibleNotifier.value = true;
     });
 
+    // Background extraction may hit the network and must not delay the route
+    // pop above. It reads the already-updated detail map, so it computes the
+    // root page's background correctly.
+    unawaited(updateBackground());
+
     return true;
+  }
+
+  Future<bool> popDetail(String label, {bool executePop = true}) {
+    return Future.value(popDetailSync(label, executePop: executePop));
   }
 
   Future<void> pushDetailIfNeed(dynamic detail) async {
@@ -450,6 +477,7 @@ class LayersManager {
     bottomRootPage = null;
 
     switchNotifier.value++;
+    navigationNotifier.value++;
   }
 
   void clearDataLayers() {
@@ -464,6 +492,7 @@ class LayersManager {
     rootPageMap.removeWhere((k, v) => k != topRootLayer);
 
     switchNotifier.value++;
+    navigationNotifier.value++;
 
     bottomRootPage = null;
   }
@@ -480,6 +509,7 @@ class LayersManager {
     rootLayerMap.removeWhere((k, v) => k == 'artists' || k == 'albums');
 
     switchNotifier.value++;
+    navigationNotifier.value++;
 
     bottomRootPage = null;
   }
