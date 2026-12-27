@@ -39,6 +39,8 @@ class ViewEntry extends StatefulWidget {
 }
 
 class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
+  DateTime? _lastBackHandledAt;
+
   @override
   void initState() {
     super.initState();
@@ -82,37 +84,58 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
   }
 
   @override
+  Future<bool> didPopRoute() async {
+    if (!Platform.isAndroid) return false;
+    return _handleBack();
+  }
+
+  bool _handleBack() {
+    // PopScope and didPopRoute can both see the same platform back event.
+    final now = DateTime.now();
+    if (_lastBackHandledAt != null &&
+        now.difference(_lastBackHandledAt!) <
+            const Duration(milliseconds: 150)) {
+      return true;
+    }
+    _lastBackHandledAt = now;
+
+    if (isTyping) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+    }
+
+    final scaffold = portraitKey.currentState;
+    if (scaffold?.isDrawerOpen ?? false) {
+      scaffold?.closeDrawer();
+      return true;
+    }
+
+    final currentRootLabel = sidebarHighlighLabel.value;
+    // The detail route lives in a nested Navigator. Pop it here so a single
+    // back gesture returns to the list. Mini/big-picture modes have no visible
+    // detail page, so back should leave directly.
+    if (viewModeNotifier.value == ViewMode.normal &&
+        layersManager.popDetailSync(currentRootLabel)) {
+      return true;
+    }
+
+    // Root page: leave the app immediately. No "tap again" prompt.
+    SystemNavigator.pop();
+    return true;
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (!Platform.isAndroid) {
       return view();
     }
-    return ValueListenableBuilder(
-      valueListenable: sidebarHighlighLabel,
-      builder: (context, currentRootLabel, _) {
-        return PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, result) {
-            if (didPop || isTyping || isTV) {
-              return;
-            }
-            final scaffold = portraitKey.currentState;
-            if (scaffold?.isDrawerOpen ?? false) {
-              scaffold?.closeDrawer();
-              return;
-            }
-            // The detail route lives in a nested Navigator. Pop it here so a
-            // single back gesture returns to the list. Mini/big-picture modes
-            // have no visible detail page, so back should leave directly.
-            if (viewModeNotifier.value == ViewMode.normal &&
-                layersManager.popDetailSync(currentRootLabel)) {
-              return;
-            }
-            // Root page: leave the app immediately. No "tap again" prompt.
-            SystemNavigator.pop();
-          },
-          child: view(),
-        );
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBack();
       },
+      child: view(),
     );
   }
 
