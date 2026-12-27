@@ -18,7 +18,6 @@ import 'package:sylvakru/base/services/navidrome_client.dart';
 import 'package:sylvakru/base/services/stream_client.dart';
 import 'package:sylvakru/base/services/system_ui_service.dart';
 import 'package:sylvakru/base/services/taskbar_service.dart';
-import 'package:sylvakru/base/utils/back_navigation.dart';
 import 'package:sylvakru/base/utils/media_query.dart';
 import 'package:sylvakru/base/utils/source_type.dart';
 import 'package:sylvakru/base/widgets/connect_client_widget.dart';
@@ -40,17 +39,12 @@ class ViewEntry extends StatefulWidget {
 }
 
 class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
-  bool systemCanPop = false;
-  Timer? _exitTimer;
-  int keyValue = 0;
-
   @override
   void initState() {
     super.initState();
     if (Platform.isAndroid) {
       WidgetsBinding.instance.addObserver(this);
     }
-    layersManager.navigationNotifier.addListener(_resetExitConfirmation);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       scheduleAutoUpdateCheck();
@@ -70,30 +64,17 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    layersManager.navigationNotifier.removeListener(_resetExitConfirmation);
     if (Platform.isAndroid) {
       WidgetsBinding.instance.removeObserver(this);
     }
     super.dispose();
   }
 
-  void _resetExitConfirmation() {
-    systemCanPop = false;
-    _exitTimer?.cancel();
-    _exitTimer = null;
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (Platform.isAndroid) {
       if (state == .resumed) {
-        systemCanPop = false;
-        _exitTimer?.cancel();
         applySystemUiMode(forceApply: true);
-        // rebuild PopScope to allow it to handle pop
-        setState(() {
-          keyValue++;
-        });
       } else if (isTV && state == .paused) {
         audioHandler.pause();
       }
@@ -105,58 +86,29 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
     if (!Platform.isAndroid) {
       return view();
     }
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        layersManager.navigationNotifier,
-        sidebarHighlighLabel,
-        viewModeNotifier,
-        sidebarDefaultItemNotifier,
-      ]),
-      builder: (context, _) {
-        final currentRootLabel = sidebarHighlighLabel.value;
-        final canUseSystemBack = shouldUseSystemBack(
-          isTv: isTV,
-          firstLaunch: firstLaunch,
-          normalViewMode: viewModeNotifier.value == ViewMode.normal,
-          currentRootLabel: currentRootLabel,
-          firstScreenLabel: sidebarDefaultItemNotifier.value,
-          hasDetail: layersManager.hasDetail(currentRootLabel),
-        );
+    return ValueListenableBuilder(
+      valueListenable: sidebarHighlighLabel,
+      builder: (context, currentRootLabel, _) {
         return PopScope(
-          canPop: canUseSystemBack,
-          key: ValueKey(keyValue),
+          canPop: false,
           onPopInvokedWithResult: (didPop, result) {
-            if (didPop || canUseSystemBack || isTyping || isTV) {
+            if (didPop || isTyping || isTV) {
               return;
             }
             final scaffold = portraitKey.currentState;
             if (scaffold?.isDrawerOpen ?? false) {
-              _resetExitConfirmation();
               scaffold?.closeDrawer();
               return;
             }
-            // The detail route lives in a nested Navigator. Pop it in this
-            // callback, before any async background work, so one back gesture
-            // is enough.
-            if (layersManager.popDetailSync(currentRootLabel)) {
-              _resetExitConfirmation();
+            // The detail route lives in a nested Navigator. Pop it here so a
+            // single back gesture returns to the list. Mini/big-picture modes
+            // have no visible detail page, so back should leave directly.
+            if (viewModeNotifier.value == ViewMode.normal &&
+                layersManager.popDetailSync(currentRootLabel)) {
               return;
             }
-
-            if (systemCanPop) {
-              systemCanPop = false;
-              _exitTimer?.cancel();
-              SystemNavigator.pop();
-            } else {
-              systemCanPop = true;
-              if (context.mounted) {
-                showCenterMessage(AppLocalizations.of(context).tapAgain);
-              }
-              _exitTimer = Timer(const Duration(seconds: 2), () {
-                systemCanPop = false;
-                _exitTimer = null;
-              });
-            }
+            // Root page: leave the app immediately. No "tap again" prompt.
+            SystemNavigator.pop();
           },
           child: view(),
         );
