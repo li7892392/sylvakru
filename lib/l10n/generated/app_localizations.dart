@@ -1798,6 +1798,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play'**
   String get play;
+
+  /// cassetteServerUpgradeRequired
+  ///
+  /// In en, this message translates to:
+  /// **'The server needs an update to support preview.'**
+  String get cassetteServerUpgradeRequired;
+
+  /// stop
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stop;
 }
 
 class _AppLocalizationsDelegate

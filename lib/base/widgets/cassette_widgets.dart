@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sylvakru/base/asset_images.dart';
 import 'package:sylvakru/base/services/cassette_client.dart';
 import 'package:sylvakru/base/services/cassette_downloads.dart';
+import 'package:sylvakru/base/services/cassette_preview.dart';
 import 'package:sylvakru/base/utils/common_utils.dart';
 import 'package:sylvakru/l10n/generated/app_localizations.dart';
 
@@ -152,12 +153,14 @@ class CassetteTrackTile extends StatelessWidget {
   final CassetteTrack track;
   final VoidCallback onTap;
   final VoidCallback? onPlay;
+  final bool previewable;
 
   const CassetteTrackTile({
     super.key,
     required this.track,
     required this.onTap,
     this.onPlay,
+    this.previewable = false,
   });
 
   @override
@@ -206,7 +209,9 @@ class CassetteTrackTile extends StatelessWidget {
                 style: const TextStyle(fontSize: 12),
               ),
             ],
-            if (onPlay != null)
+            if (previewable)
+              CassettePreviewButton(track: track)
+            else if (onPlay != null)
               IconButton(
                 tooltip: l10n.play,
                 onPressed: onPlay,
@@ -215,6 +220,79 @@ class CassetteTrackTile extends StatelessWidget {
             CassetteDownloadButton(track: track),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class CassettePreviewButton extends StatelessWidget {
+  final CassetteTrack track;
+  final Color? color;
+  final double iconSize;
+
+  const CassettePreviewButton({
+    super.key,
+    required this.track,
+    this.color,
+    this.iconSize = 26,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: cassettePreview,
+      builder: (context, child) {
+        final active = cassettePreview.isActive(track);
+        return IconButton(
+          tooltip: active ? l10n.stop : l10n.play,
+          onPressed: () => cassettePreview.toggle(track),
+          icon: Icon(
+            active
+                ? Icons.stop_circle_rounded
+                : Icons.play_circle_fill_rounded,
+            size: iconSize,
+            color: color,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Non-interactive play/stop badge for cover overlays.
+class CassettePreviewStatus extends StatelessWidget {
+  final CassetteTrack track;
+  final Color? color;
+  final double size;
+
+  const CassettePreviewStatus({
+    super.key,
+    required this.track,
+    this.color = Colors.white,
+    this.size = 16,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: ListenableBuilder(
+        listenable: cassettePreview,
+        builder: (context, child) {
+          final active = cassettePreview.isActive(track);
+          return Container(
+            padding: const EdgeInsets.all(4),
+            decoration: const BoxDecoration(
+              color: Colors.black45,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              active ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              size: size,
+              color: color,
+            ),
+          );
+        },
       ),
     );
   }
@@ -245,10 +323,19 @@ class CassetteTrackCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CassetteCover(
-              url: track.coverUrl,
-              size: coverSize,
-              borderRadius: 12,
+            Stack(
+              children: [
+                CassetteCover(
+                  url: track.coverUrl,
+                  size: coverSize,
+                  borderRadius: 12,
+                ),
+                Positioned(
+                  right: 4,
+                  bottom: 4,
+                  child: CassettePreviewStatus(track: track),
+                ),
+              ],
             ),
             const SizedBox(height: 5),
             Text(
@@ -357,6 +444,11 @@ class CassetteDailyBanner extends StatelessWidget {
                                 ],
                               ],
                             ),
+                          ),
+                          const SizedBox(width: 4),
+                          CassettePreviewStatus(
+                            track: track,
+                            size: 18,
                           ),
                           CassetteDownloadButton(
                             track: track,

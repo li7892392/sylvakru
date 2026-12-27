@@ -171,6 +171,10 @@ class MyAudioHandler extends BaseAudioHandler {
 
     _player.stream.completed.listen((completed) async {
       if (completed) {
+        if (currentSongNotifier.value?.isPreview == true) {
+          await clear();
+          return;
+        }
         final position = _player.state.position;
         final duration = _player.state.duration;
 
@@ -787,15 +791,16 @@ class MyAudioHandler extends BaseAudioHandler {
     await _beginLoadGrace();
 
     if (currentSongNotifier.value != null) {
+      final previousSong = currentSongNotifier.value!;
       if (_playLastSyncTime != null) {
         _playedDuration += DateTime.now().difference(_playLastSyncTime!);
       }
-      if (_player.state.duration.inSeconds > 0) {
+      if (!previousSong.isPreview && _player.state.duration.inSeconds > 0) {
         double times =
             _playedDuration.inSeconds / _player.state.duration.inSeconds;
         if (times > 0.5) {
-          library.tryAddCache(currentSongNotifier.value!);
-          history.addSongTimes(currentSongNotifier.value!, times.round());
+          library.tryAddCache(previousSong);
+          history.addSongTimes(previousSong, times.round());
         }
       }
     }
@@ -809,7 +814,20 @@ class MyAudioHandler extends BaseAudioHandler {
 
     loadingSong = true;
 
-    await _setLyricsAndUpdateColors(currentSong);
+    if (currentSong.isPreview) {
+      // A preview must start streaming immediately; cover download and color
+      // extraction happen in the background and only refresh the notification.
+      currentCoverArtColor = Colors.grey;
+      unawaited(
+        loadPictureSafe(currentSong.picture).then((_) {
+          if (currentSongNotifier.value == currentSong) {
+            updateServiceMediaItem(currentSong);
+          }
+        }),
+      );
+    } else {
+      await _setLyricsAndUpdateColors(currentSong);
+    }
 
     _lastRawPosition = start ?? Duration.zero;
     _bluetoothRevision++;
@@ -1030,6 +1048,10 @@ class MyAudioHandler extends BaseAudioHandler {
   @override
   Future<void> skipToNext() async {
     if (playQueue.isEmpty) return;
+    if (currentSongNotifier.value?.isPreview == true) {
+      await clear();
+      return;
+    }
 
     currentIndex = (currentIndex + 1) % playQueue.length;
     await load();
@@ -1038,6 +1060,10 @@ class MyAudioHandler extends BaseAudioHandler {
   @override
   Future<void> skipToPrevious() async {
     if (playQueue.isEmpty) return;
+    if (currentSongNotifier.value?.isPreview == true) {
+      await clear();
+      return;
+    }
 
     currentIndex = (currentIndex + playQueue.length - 1) % playQueue.length;
     await load();

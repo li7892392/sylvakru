@@ -914,4 +914,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get play => 'Play';
+
+  @override
+  String get cassetteServerUpgradeRequired =>
+      'The server needs an update to support preview.';
+
+  @override
+  String get stop => 'Stop';
 }

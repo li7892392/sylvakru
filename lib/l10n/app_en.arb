@@ -508,5 +508,13 @@
   "play": "Play",
   "@play": {
     "description": "Tooltip for play button"
+  },
+  "cassetteServerUpgradeRequired": "The server needs an update to support preview.",
+  "@cassetteServerUpgradeRequired": {
+    "description": "cassetteServerUpgradeRequired"
+  },
+  "stop": "Stop",
+  "@stop": {
+    "description": "stop"
   }
 }

@@ -891,4 +891,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get play => '播放';
+
+  @override
+  String get cassetteServerUpgradeRequired => '服务端需升级';
+
+  @override
+  String get stop => '停止';
 }

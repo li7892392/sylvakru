@@ -36,6 +36,9 @@ class MyAudioMetadata {
   int playCount;
   DateTime? lastPlayed;
 
+  final bool isPreview;
+  final String? pictureUrl;
+
   late String compareTitle;
   late String compareArtist;
   late String compareAlbum;
@@ -51,12 +54,22 @@ class MyAudioMetadata {
     this.playCount = 0,
     this.lastPlayed,
     this.lyricsTimeOffset = 0,
+    this.isPreview = false,
+    this.pictureUrl,
   }) {
     coverId = _normalizeCoverId(coverId);
-    picture = MyPicture.form(isStreamSource ? coverId ?? id : path!);
+    if (isPreview) {
+      final url = pictureUrl?.trim();
+      picture = MyPicture.form(
+        id,
+        networkUrl: url == null || url.isEmpty ? null : url,
+      );
+    } else {
+      picture = MyPicture.form(isStreamSource ? coverId ?? id : path!);
+    }
 
     final md5Hash = md5.convert(utf8.encode(id)).toString();
-    if (sourceType != .local) {
+    if (sourceType != .local && !isPreview) {
       cachePath = '${getCachesPath(sourceType)}/$md5Hash';
       cacheExist = File(cachePath!).existsSync();
       lrcPath = '${getLrcPath(sourceType)}/$md5Hash';
@@ -85,6 +98,7 @@ class MyAudioMetadata {
   /// metadata cache. Older versions never parsed Subsonic `coverArt`, so those
   /// rows can still hold a null/old id even after the parser is fixed.
   void updateCoverId(String? value) {
+    if (isPreview) return;
     final normalized = _normalizeCoverId(value);
     if (normalized == null || normalized == coverId) return;
     coverId = normalized;

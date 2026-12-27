@@ -59,6 +59,20 @@ void main() {
       expect(client.baseUrl, 'http://192.168.6.200:3030');
     });
 
+    test('streams the server-provided subsonicId through /rest/stream', () {
+      final client = CassetteClient(
+        baseUrl: 'http://192.168.6.200:3030',
+        username: 'user',
+        password: 'key',
+      );
+
+      final uri = Uri.parse(client.getStreamUrl('on-wy-abc'));
+
+      expect(uri.path, endsWith('/rest/stream.view'));
+      expect(uri.queryParameters['id'], 'on-wy-abc');
+      expect(uri.queryParameters['apiKey'], 'key');
+    });
+
     test('Navidrome and Emby clients normalize scheme-less URLs too', () {
       final navidrome = NavidromeClient(
         baseUrl: '192.168.6.200:3030',
@@ -89,6 +103,7 @@ void main() {
       final track = CassetteTrack.fromMap({
         'platform': 'netease',
         'platformId': '123',
+        'subsonicId': 'on-wy-abc',
         'title': 'Song',
         'artist': 'Artist',
         'album': 'Album',
@@ -101,6 +116,7 @@ void main() {
       });
 
       expect(track.key, 'netease:123');
+      expect(track.subsonicId, 'on-wy-abc');
       expect(track.title, 'Song');
       expect(track.artist, 'Artist');
       expect(track.durationSec, 245);
@@ -135,6 +151,16 @@ void main() {
       });
 
       expect(track.coverUrl, 'http://host/old.jpg');
+    });
+
+    test('keeps subsonicId absent when the server has not deployed it', () {
+      final track = CassetteTrack.fromMap({
+        'platform': 'netease',
+        'platformId': '123',
+        'title': 'Song',
+      });
+
+      expect(track.subsonicId, isNull);
     });
 
     test('falls back to title and artist when platformId is missing', () {

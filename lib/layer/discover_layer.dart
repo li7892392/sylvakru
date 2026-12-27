@@ -1,13 +1,9 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:sylvakru/base/audio_handler.dart';
-import 'package:sylvakru/base/data/library.dart';
-import 'package:sylvakru/base/my_audio_metadata.dart';
 import 'package:sylvakru/base/services/cassette_client.dart';
-import 'package:sylvakru/base/services/interaction.dart';
+import 'package:sylvakru/base/services/cassette_preview.dart';
 import 'package:sylvakru/base/services/stream_client.dart';
-import 'package:sylvakru/base/utils/common_utils.dart';
 import 'package:sylvakru/base/widgets/cassette_widgets.dart';
 import 'package:sylvakru/base/widgets/my_navigator.dart';
 import 'package:sylvakru/base/widgets/my_scaffold.dart';
@@ -143,50 +139,6 @@ class DiscoverLayerState extends State<DiscoverLayer> {
     });
   }
 
-  Future<void> playTrack(CassetteTrack track) async {
-    final local = _findLocal(track);
-    if (local != null) {
-      audioHandler.setPlayQueue([local], 0);
-      return;
-    }
-
-    final cassette = client;
-    final song = cassette == null
-        ? null
-        : await cassette.findLibrarySong(track.title, track.artist ?? '');
-    if (!mounted) {
-      return;
-    }
-    if (song == null) {
-      showCenterMessage(getAppLocalizations().trackNotInLibrary);
-      return;
-    }
-    audioHandler.setPlayQueue([song], 0);
-  }
-
-  MyAudioMetadata? _findLocal(CassetteTrack track) {
-    final title = track.title.trim().toLowerCase();
-    if (title.isEmpty) {
-      return null;
-    }
-    final artist = (track.artist ?? '').trim().toLowerCase();
-
-    MyAudioMetadata? containsTitle;
-    for (final song in library.songList) {
-      final songTitle = (song.title ?? '').trim().toLowerCase();
-      if (songTitle == title) {
-        if (artist.isEmpty ||
-            (song.artist ?? '').toLowerCase().contains(artist)) {
-          return song;
-        }
-        containsTitle ??= song;
-      } else if (containsTitle == null && songTitle.contains(title)) {
-        containsTitle = song;
-      }
-    }
-    return containsTitle;
-  }
-
   @override
   Widget build(BuildContext context) {
     return myNavigator(
@@ -237,7 +189,7 @@ class DiscoverLayerState extends State<DiscoverLayer> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: CassetteDailyBanner(
               track: daily!.items.first,
-              onPlay: () => playTrack(daily!.items.first),
+              onPlay: () => cassettePreview.toggle(daily!.items.first),
             ),
           ),
           if (daily!.items.length > 1)
@@ -252,7 +204,7 @@ class DiscoverLayerState extends State<DiscoverLayer> {
                   final track = daily!.items[index + 1];
                   return CassetteTrackCard(
                     track: track,
-                    onPlay: () => playTrack(track),
+                    onPlay: () => cassettePreview.toggle(track),
                   );
                 },
               ),
@@ -440,8 +392,8 @@ class DiscoverLayerState extends State<DiscoverLayer> {
                     final track = chart.items[index];
                     return CassetteTrackTile(
                       track: track,
-                      onTap: () => playTrack(track),
-                      onPlay: () => playTrack(track),
+                      onTap: () => cassettePreview.toggle(track),
+                      previewable: true,
                     );
                   },
                 ),

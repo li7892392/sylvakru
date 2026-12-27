@@ -22,12 +22,13 @@ class MyPicture {
   bool isLoaded = false;
   bool isExist = false;
   String path = '';
+  String? networkUrl;
   Color? color;
   Color? lowerLuminance;
 
   final changeNotifier = ValueNotifier(0);
 
-  MyPicture(this.id, {String? md5Hash}) {
+  MyPicture(this.id, {String? md5Hash, this.networkUrl}) {
     if (id.isEmpty) {
       isExist = false;
       isLoaded = true;
@@ -44,9 +45,9 @@ class MyPicture {
     }
   }
 
-  factory MyPicture.form(String id) {
+  factory MyPicture.form(String id, {String? networkUrl}) {
     final md5Hash = md5.convert(utf8.encode(id)).toString();
-    final picture = MyPicture(id, md5Hash: md5Hash);
+    final picture = MyPicture(id, md5Hash: md5Hash, networkUrl: networkUrl);
     globalPictureList.add(picture);
     return picture;
   }
@@ -62,6 +63,7 @@ class MyPicture {
   void updateId(String newId) {
     if (newId.isEmpty || newId == id) return;
     id = newId;
+    networkUrl = null;
     path = '${getPicturesPath(sourceType)}/${md5.convert(utf8.encode(newId))}';
     reset();
     changeNotifier.value++;
@@ -83,24 +85,28 @@ Future<void> _loadPicture(MyPicture picture) async {
   try {
     Uint8List? bytes;
 
-    switch (sourceType) {
-      case .local:
-        bytes = await readPictureAsync(picture.id);
-        break;
-      case .webdav:
-        final tmpPath = await covertToRedirectPathIfNeed(picture.id);
-        if (tmpPath == null) {
-          bytes = await readPictureAsync(
-            picture.id,
-            headers: webdavClient?.headers,
-          );
-        } else {
-          bytes = await readPictureAsync(tmpPath);
-        }
-        break;
-      default:
-        bytes = await streamClient?.getPictureBytes(picture.id);
-        break;
+    if (picture.networkUrl != null) {
+      bytes = await _readNetworkPicture(picture.networkUrl!);
+    } else {
+      switch (sourceType) {
+        case .local:
+          bytes = await readPictureAsync(picture.id);
+          break;
+        case .webdav:
+          final tmpPath = await covertToRedirectPathIfNeed(picture.id);
+          if (tmpPath == null) {
+            bytes = await readPictureAsync(
+              picture.id,
+              headers: webdavClient?.headers,
+            );
+          } else {
+            bytes = await readPictureAsync(tmpPath);
+          }
+          break;
+        default:
+          bytes = await streamClient?.getPictureBytes(picture.id);
+          break;
+      }
     }
 
     if (bytes != null) {
@@ -115,6 +121,34 @@ Future<void> _loadPicture(MyPicture picture) async {
     logger.output(e.toString());
   }
   picture.isLoaded = true;
+}
+
+Future<Uint8List?> _readNetworkPicture(String url) async {
+  final uri = Uri.tryParse(url.trim());
+  if (uri == null ||
+      !uri.hasAuthority ||
+      (uri.scheme != 'http' && uri.scheme != 'https')) {
+    return null;
+  }
+
+  final client = HttpClient();
+  try {
+    final request = await client.getUrl(uri);
+    final response = await request.close();
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      return null;
+    }
+    final builder = BytesBuilder();
+    await for (final chunk in response) {
+      builder.add(chunk);
+    }
+    return builder.takeBytes();
+  } catch (e) {
+    logger.output('load network picture failed: $url $e');
+    return null;
+  } finally {
+    client.close(force: true);
+  }
 }
 
 Future<Color> computeColor(MyPicture? picture) async {

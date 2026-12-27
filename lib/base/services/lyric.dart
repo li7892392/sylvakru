@@ -236,6 +236,10 @@ Future<void> setParsedLyrics(MyAudioMetadata song) async {
   if (song.parsedLyrics != null) {
     return;
   }
+  if (song.isPreview) {
+    song.parsedLyrics = ParsedLyrics();
+    return;
+  }
   ParsedLyrics result = ParsedLyrics();
 
   String lyrics = '';

@@ -452,5 +452,13 @@
   "play": "播放",
   "@play": {
     "description": "播放按钮提示"
+  },
+  "cassetteServerUpgradeRequired": "服务端需升级",
+  "@cassetteServerUpgradeRequired": {
+    "description": "cassetteServerUpgradeRequired"
+  },
+  "stop": "停止",
+  "@stop": {
+    "description": "stop"
   }
 }

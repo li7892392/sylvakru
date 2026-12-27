@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:audio_tags_lofty/audio_tags_lofty.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sylvakru/base/app.dart';
 import 'package:sylvakru/base/data/library.dart';
@@ -22,6 +23,25 @@ void main() {
   });
 
   group('MyAudioMetadata Subsonic cover art', () {
+    test('preview metadata uses subsonic id and external cover', () {
+      final metadata = MyAudioMetadata(
+        AudioMetadata(title: 'Preview', artist: 'Artist'),
+        id: 'on-wy-abc',
+        isPreview: true,
+        pictureUrl: 'https://cdn.example/cover.jpg',
+      );
+
+      expect(metadata.isPreview, isTrue);
+      expect(metadata.id, 'on-wy-abc');
+      expect(metadata.picture.id, 'on-wy-abc');
+      expect(
+        metadata.picture.networkUrl,
+        'https://cdn.example/cover.jpg',
+      );
+      expect(metadata.playCount, 0);
+      expect(metadata.cachePath, isNull);
+    });
+
     test('uses coverArt instead of the bare song id', () {
       final metadata = MyAudioMetadata.fromMap({
         'id': 'tr-40',

@@ -250,6 +250,7 @@ class CassetteClient extends NavidromeClient {
 class CassetteTrack {
   final String platform;
   final String platformId;
+  final String? subsonicId;
   final String title;
   final String? artist;
   final String? album;
@@ -260,6 +261,7 @@ class CassetteTrack {
   const CassetteTrack({
     this.platform = '',
     this.platformId = '',
+    this.subsonicId,
     this.title = '',
     this.artist,
     this.album,
@@ -277,6 +279,7 @@ class CassetteTrack {
     return CassetteTrack(
       platform: map['platform']?.toString() ?? '',
       platformId: map['platformId']?.toString() ?? '',
+      subsonicId: _stringOrNull(map['subsonicId']),
       title: map['title']?.toString() ?? '',
       artist: _stringOrNull(map['artist']),
       album: _stringOrNull(map['album']),

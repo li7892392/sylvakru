@@ -5,7 +5,7 @@ import 'package:sylvakru/base/audio_handler.dart';
 import 'package:sylvakru/base/data/library.dart';
 import 'package:sylvakru/base/my_audio_metadata.dart';
 import 'package:sylvakru/base/services/cassette_client.dart';
-import 'package:sylvakru/base/services/cassette_downloads.dart';
+import 'package:sylvakru/base/services/cassette_preview.dart';
 import 'package:sylvakru/base/services/color_manager.dart';
 import 'package:sylvakru/base/services/stream_client.dart';
 import 'package:sylvakru/base/utils/common_utils.dart';
@@ -335,7 +335,8 @@ class SearchLayerState extends State<SearchLayer> {
         final track = onlineResults[index];
         return CassetteTrackTile(
           track: track,
-          onTap: () => cassetteDownloads.start(track),
+          onTap: () => cassettePreview.toggle(track),
+          previewable: true,
         );
       },
     );
