@@ -172,7 +172,7 @@ class FeiniuClient extends StreamClient {
       );
       final data = response?['data'];
       if (data is! Map || data['list'] is! List) return null;
-      final rows = normalize(data['list'])!;
+      final rows = normalizeList(data['list'])!;
       result.addAll(
         rows.skip(skip).take(size == null ? rows.length : size - result.length),
       );
@@ -251,7 +251,7 @@ class FeiniuClient extends StreamClient {
   @override
   Future<List<Playlist>?> getPlaylists() async {
     final response = await _request('/playlist/list');
-    final rows = normalize(response?['data']?['list']);
+    final rows = normalizeList(response?['data']?['list']);
     return rows
         ?.map(
           (item) => Playlist(
@@ -358,7 +358,7 @@ class FeiniuClient extends StreamClient {
     );
     final data = response?['data'];
     if (data is! Map) return '';
-    final lyrics = normalize(data['list']) ?? [];
+    final lyrics = normalizeList(data['list']) ?? [];
     lyrics.removeWhere(
       (lyric) =>
           lyric['content'] is! String ||

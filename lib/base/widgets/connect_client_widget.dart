@@ -16,6 +16,7 @@ import 'package:sylvakru/base/services/navidrome_client.dart';
 import 'package:sylvakru/base/services/stream_client.dart';
 import 'package:sylvakru/base/services/webdav_client.dart';
 import 'package:sylvakru/base/utils/source_type.dart';
+import 'package:sylvakru/base/utils/server_url.dart';
 import 'package:sylvakru/base/widgets/custom_text_field.dart';
 import 'package:sylvakru/l10n/generated/app_localizations.dart';
 
@@ -37,15 +38,15 @@ class _ConnectClientWidgetState extends State<ConnectClientWidget> {
   void initState() {
     super.initState();
     if (widget.sourceType == .webdav) {
-      baseUrlTmp.text = webdavClient?.baseUrl ?? '';
+      baseUrlTmp.text = normalizeServerUrl(webdavClient?.baseUrl ?? '');
       usernameTmp.text = webdavClient?.username ?? '';
       passwordTmp.text = webdavClient?.password ?? '';
     } else if (widget.sourceType == .navidrome) {
-      baseUrlTmp.text = config.navidromeBaseUrl ?? '';
+      baseUrlTmp.text = normalizeServerUrl(config.navidromeBaseUrl ?? '');
       usernameTmp.text = config.navidromeUsername ?? '';
       passwordTmp.text = config.navidromePassword ?? '';
     } else if (widget.sourceType == .emby) {
-      baseUrlTmp.text = config.embyBaseUrl ?? '';
+      baseUrlTmp.text = normalizeServerUrl(config.embyBaseUrl ?? '');
       usernameTmp.text = config.embyUsername ?? '';
       passwordTmp.text = config.embyPassword ?? '';
     } else if (widget.sourceType == .feiniu) {
@@ -53,7 +54,7 @@ class _ConnectClientWidgetState extends State<ConnectClientWidget> {
       usernameTmp.text = config.feiniuUsername ?? '';
       passwordTmp.text = config.feiniuPassword ?? '';
     } else if (widget.sourceType == .cassette) {
-      baseUrlTmp.text = config.cassetteBaseUrl ?? '';
+      baseUrlTmp.text = normalizeServerUrl(config.cassetteBaseUrl ?? '');
       usernameTmp.text = config.cassetteUsername ?? '';
       passwordTmp.text = config.cassettePassword ?? '';
     }
@@ -263,6 +264,16 @@ class _ConnectClientWidgetState extends State<ConnectClientWidget> {
 
   void onSave() async {
     final l10n = AppLocalizations.of(context);
+
+    if (widget.sourceType != .feiniu) {
+      final normalized = normalizeServerUrl(baseUrlTmp.text);
+      if (!isValidServerUrl(normalized)) {
+        showCenterMessage(l10n.invalidServerUrl, duration: 4000);
+        return;
+      }
+      baseUrlTmp.text = normalized;
+    }
+
     try {
       if (widget.sourceType == .webdav) {
         final tmp = webdavClient;
@@ -350,12 +361,12 @@ class _ConnectClientWidgetState extends State<ConnectClientWidget> {
       }
     } catch (e) {
       if (context.mounted) {
-        showCenterMessage(
-          widget.sourceType == .feiniu
-              ? l10n.feiniuConnectionFailed
-              : e.toString(),
-          duration: 5000,
-        );
+        final message = widget.sourceType == .feiniu
+            ? l10n.feiniuConnectionFailed
+            : e is ServerUrlException || e is FormatException
+            ? l10n.invalidServerUrl
+            : e.toString();
+        showCenterMessage(message, duration: 5000);
       }
       logger.output(e.toString());
       return;

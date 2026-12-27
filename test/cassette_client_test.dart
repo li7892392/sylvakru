@@ -1,7 +1,89 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sylvakru/base/services/cassette_client.dart';
+import 'package:sylvakru/base/services/emby_client.dart';
+import 'package:sylvakru/base/services/navidrome_client.dart';
+import 'package:sylvakru/base/services/webdav_client.dart';
+import 'package:sylvakru/base/utils/server_url.dart';
 
 void main() {
+  group('CassetteClient URL handling', () {
+    test('normalize adds a scheme and removes trailing slashes', () {
+      expect(
+        CassetteClient.normalize('192.168.6.200:3030'),
+        'http://192.168.6.200:3030',
+      );
+      expect(CassetteClient.normalize('http://x:1/'), 'http://x:1');
+      expect(CassetteClient.normalize('  http://x:1///  '), 'http://x:1');
+      expect(CassetteClient.normalize(''), '');
+    });
+
+    test('buildApiUri keeps a base path and appends API paths', () {
+      expect(
+        CassetteClient.buildApiUri(
+          '192.168.6.200:3030',
+          '/api/discover/daily',
+        ).toString(),
+        'http://192.168.6.200:3030/api/discover/daily',
+      );
+      expect(
+        CassetteClient.buildApiUri(
+          'http://x:1/cassette',
+          'api/discover/daily',
+        ).toString(),
+        'http://x:1/cassette/api/discover/daily',
+      );
+    });
+
+    test('invalid URLs throw a catchable ServerUrlException', () {
+      expect(
+        () => CassetteClient.buildApiUri('', '/api/discover/daily'),
+        throwsA(isA<ServerUrlException>()),
+      );
+      expect(
+        () => CassetteClient.buildApiUri('http://', '/api/discover/daily'),
+        throwsA(isA<ServerUrlException>()),
+      );
+      expect(
+        () => CassetteClient.buildApiUri('ftp://host', '/api/discover/daily'),
+        throwsA(isA<ServerUrlException>()),
+      );
+    });
+
+    test('the client stores a normalized base URL', () {
+      final client = CassetteClient(
+        baseUrl: '192.168.6.200:3030/',
+        username: 'user',
+        password: 'key',
+      );
+
+      expect(client.baseUrl, 'http://192.168.6.200:3030');
+    });
+
+    test('Navidrome and Emby clients normalize scheme-less URLs too', () {
+      final navidrome = NavidromeClient(
+        baseUrl: '192.168.6.200:3030',
+        username: 'user',
+        password: 'password',
+      );
+      final emby = EmbyClient(
+        baseUrl: '192.168.6.200:8096/',
+        username: 'user',
+        password: 'password',
+      );
+      final webdav = WebDavClient(
+        baseUrl: '192.168.6.200:5005/dav/',
+        username: 'user',
+        password: 'password',
+      );
+
+      expect(navidrome.baseUrl, 'http://192.168.6.200:3030');
+      expect(emby.baseUrl, 'http://192.168.6.200:8096');
+      expect(webdav.baseUrl, 'http://192.168.6.200:5005/dav');
+      expect(webdav.cleanBaseUrl, 'http://192.168.6.200:5005');
+      expect(webdav.initialPath, '/dav');
+    });
+  });
+
   group('CassetteTrack', () {
     test('parses catalog fields and uses the platform id as identity', () {
       final track = CassetteTrack.fromMap({

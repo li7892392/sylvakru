@@ -1738,6 +1738,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download failed: {error}'**
   String updateDownloadFailed(String error);
+
+  /// Invalid server URL hint
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid server address. Use a form like http://192.168.6.200:3030.'**
+  String get invalidServerUrl;
 }
 
 class _AppLocalizationsDelegate

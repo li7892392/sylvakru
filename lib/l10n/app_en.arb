@@ -458,5 +458,9 @@
         "type": "String"
       }
     }
+  },
+  "invalidServerUrl": "Invalid server address. Use a form like http://192.168.6.200:3030.",
+  "@invalidServerUrl": {
+    "description": "Invalid server URL hint"
   }
 }

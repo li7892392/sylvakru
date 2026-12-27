@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:sylvakru/base/services/logger.dart';
+import 'package:sylvakru/base/utils/server_url.dart';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
@@ -34,14 +35,17 @@ class WebDavClient {
   late final Dio dio;
 
   WebDavClient({
-    required this.baseUrl,
+    required String baseUrl,
     required this.username,
     required this.password,
-  }) {
-    _initialPath = Uri.parse(baseUrl).path;
+  }) : baseUrl = normalizeServerUrl(baseUrl) {
+    _initialPath = Uri.parse(this.baseUrl).path;
     _initialPath = Uri.decodeFull(_initialPath);
 
-    _cleanBaseUrl = baseUrl.substring(0, baseUrl.length - _initialPath.length);
+    _cleanBaseUrl = this.baseUrl.substring(
+      0,
+      this.baseUrl.length - _initialPath.length,
+    );
 
     if (_initialPath.endsWith('/')) {
       _initialPath = _initialPath.substring(0, _initialPath.length - 1);

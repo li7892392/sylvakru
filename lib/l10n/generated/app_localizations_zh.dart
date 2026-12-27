@@ -857,4 +857,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String updateDownloadFailed(String error) {
     return '下载失败：$error';
   }
+
+  @override
+  String get invalidServerUrl => '地址格式不正确，应形如 http://192.168.6.200:3030';
 }

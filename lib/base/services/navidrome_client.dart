@@ -9,16 +9,17 @@ import 'package:sylvakru/base/my_audio_metadata.dart';
 import 'package:sylvakru/base/services/interaction.dart';
 import 'package:sylvakru/base/services/logger.dart';
 import 'package:sylvakru/base/services/stream_client.dart';
+import 'package:sylvakru/base/utils/server_url.dart';
 
 class NavidromeClient extends StreamClient {
   NavidromeClient({
-    required super.baseUrl,
+    required String baseUrl,
     required super.username,
     required super.password,
-  }) {
+  }) : super(baseUrl: normalizeServerUrl(baseUrl)) {
     dio = Dio(
       BaseOptions(
-        baseUrl: baseUrl,
+        baseUrl: this.baseUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),
         sendTimeout: const Duration(seconds: 15),
@@ -143,7 +144,7 @@ class NavidromeClient extends StreamClient {
     if (response == null) {
       return null;
     }
-    final songs = (normalize(response['searchResult3']['song']) ?? [])
+    final songs = (normalizeList(response['searchResult3']['song']) ?? [])
         .map((e) => MyAudioMetadata.fromMap(e, .navidrome))
         .toList();
 
@@ -162,7 +163,7 @@ class NavidromeClient extends StreamClient {
     }
 
     // response['starred2'] is not empty but response['starred2']['song'] sometimes is null
-    return (normalize(response['starred2']['song']) ?? [])
+    return (normalizeList(response['starred2']['song']) ?? [])
         .map((e) => MyAudioMetadata.fromMap(e, .navidrome))
         .toList();
   }
@@ -174,7 +175,7 @@ class NavidromeClient extends StreamClient {
       return false;
     }
 
-    final oldSongIds = (normalize(response['starred2']['song']) ?? [])
+    final oldSongIds = (normalizeList(response['starred2']['song']) ?? [])
         .map((e) => e['id'].toString())
         .toList();
 
@@ -236,7 +237,7 @@ class NavidromeClient extends StreamClient {
     if (response == null) {
       return null;
     }
-    return (normalize(response?['playlist']['entry']) ?? [])
+    return (normalizeList(response?['playlist']['entry']) ?? [])
         .map((e) => MyAudioMetadata.fromMap(e, .navidrome))
         .toList();
   }
@@ -262,7 +263,7 @@ class NavidromeClient extends StreamClient {
   @override
   Future<List<Playlist>?> getPlaylists() async {
     final response = await safeRequest('/rest/getPlaylists.view');
-    return (normalize(
+    return (normalizeList(
       response?['playlists']['playlist'],
     ))?.map((e) => Playlist(name: e['name'], id: e['id'])).toList();
   }

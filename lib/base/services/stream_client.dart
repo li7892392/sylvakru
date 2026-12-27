@@ -22,7 +22,7 @@ abstract class StreamClient {
   });
 
   @protected
-  List<Map<String, dynamic>>? normalize(dynamic data) {
+  List<Map<String, dynamic>>? normalizeList(dynamic data) {
     if (data == null) {
       return null;
     }

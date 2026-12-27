@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sylvakru/base/my_audio_metadata.dart';
 import 'package:sylvakru/base/services/logger.dart';
 import 'package:sylvakru/base/services/navidrome_client.dart';
+import 'package:sylvakru/base/utils/server_url.dart';
 
 /// Client for a self-hosted Cassette server: the standard Subsonic endpoints
 /// (library, stream, cover, lyrics, playlists) plus Cassette's own catalog
@@ -15,6 +16,15 @@ class CassetteClient extends NavidromeClient {
     required super.username,
     required super.password,
   });
+
+  /// Normalizes a base URL typed without a scheme, e.g.
+  /// `192.168.6.200:3030` becomes `http://192.168.6.200:3030`.
+  static String normalize(String input) => normalizeServerUrl(input);
+
+  /// Builds an `/api/*` URL from a user-entered base URL without throwing a
+  /// raw FormatException for invalid input.
+  static Uri buildApiUri(String baseUrl, String path) =>
+      buildServerApiUri(baseUrl, path);
 
   /// Subsonic auth is inherited; adding the key here covers servers that
   /// authenticate every endpoint with the member key instead of a token.
@@ -32,7 +42,7 @@ class CassetteClient extends NavidromeClient {
   }
 
   @protected
-  Uri apiUri(String path) => Uri.parse(baseUrl).resolve(path);
+  Uri apiUri(String path) => buildApiUri(baseUrl, path);
 
   dynamic _unwrapApi(dynamic body) {
     if (body is Map && body.containsKey('data')) {
@@ -210,7 +220,7 @@ class CassetteClient extends NavidromeClient {
 
     final searchResult = response['searchResult3'];
     final songs = searchResult is Map
-        ? normalize(searchResult['song']) ?? []
+        ? normalizeList(searchResult['song']) ?? []
         : <Map<String, dynamic>>[];
     if (songs.isEmpty) {
       return null;

@@ -7,19 +7,20 @@ import 'package:sylvakru/base/my_audio_metadata.dart';
 import 'package:sylvakru/base/services/interaction.dart';
 import 'package:sylvakru/base/services/logger.dart';
 import 'package:sylvakru/base/services/stream_client.dart';
+import 'package:sylvakru/base/utils/server_url.dart';
 
 class EmbyClient extends StreamClient {
   String? accessToken;
   String? userId;
 
   EmbyClient({
-    required super.baseUrl,
+    required String baseUrl,
     required super.username,
     required super.password,
-  }) {
+  }) : super(baseUrl: normalizeServerUrl(baseUrl)) {
     dio = Dio(
       BaseOptions(
-        baseUrl: _normalizeBaseUrl(baseUrl),
+        baseUrl: this.baseUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),
         sendTimeout: const Duration(seconds: 15),
@@ -32,13 +33,6 @@ class EmbyClient extends StreamClient {
     );
 
     _applyInterceptor();
-  }
-
-  static String _normalizeBaseUrl(String url) {
-    if (url.endsWith('/')) {
-      return url.substring(0, url.length - 1);
-    }
-    return url;
   }
 
   void _applyInterceptor() {
@@ -173,7 +167,7 @@ class EmbyClient extends StreamClient {
       return null;
     }
 
-    final songs = (normalize(response['Items']) ?? [])
+    final songs = (normalizeList(response['Items']) ?? [])
         .map((e) => MyAudioMetadata.fromMap(e, .emby))
         .toList();
 
@@ -205,7 +199,7 @@ class EmbyClient extends StreamClient {
       return null;
     }
 
-    return (normalize(response['Items']) ?? [])
+    return (normalizeList(response['Items']) ?? [])
         .map(
           (e) =>
               e['UserData']['Played'] == true ? library.id2Song[e['Id']] : null,
@@ -240,7 +234,7 @@ class EmbyClient extends StreamClient {
       return null;
     }
 
-    return (normalize(response['Items']) ?? [])
+    return (normalizeList(response['Items']) ?? [])
         .map((e) => MyAudioMetadata.fromMap(e, .emby))
         .toList();
   }
@@ -263,7 +257,7 @@ class EmbyClient extends StreamClient {
       return false;
     }
 
-    final oldSongIds = (normalize(response['Items']) ?? [])
+    final oldSongIds = (normalizeList(response['Items']) ?? [])
         .map((e) => e['Id'].toString())
         .toList();
 
@@ -299,7 +293,7 @@ class EmbyClient extends StreamClient {
       return null;
     }
 
-    return (normalize(response['Items']) ?? [])
+    return (normalizeList(response['Items']) ?? [])
         .map((e) => MyAudioMetadata.fromMap(e, .emby))
         .toList();
   }
@@ -333,7 +327,7 @@ class EmbyClient extends StreamClient {
       parser: (res) => res.data as Map<String, dynamic>?,
     );
 
-    return (normalize(
+    return (normalizeList(
       response?['Items'],
     ))?.map((e) => Playlist(name: e['Name'], id: e['Id'].toString())).toList();
   }
@@ -354,7 +348,7 @@ class EmbyClient extends StreamClient {
     );
 
     if (response != null) {
-      final rawItems = normalize(response['Items']) ?? [];
+      final rawItems = normalizeList(response['Items']) ?? [];
       final oldEntryIds = rawItems
           .map((e) => e['PlaylistItemId']?.toString() ?? e['Id']?.toString())
           .whereType<String>()

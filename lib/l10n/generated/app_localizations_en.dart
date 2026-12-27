@@ -877,4 +877,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateDownloadFailed(String error) {
     return 'Download failed: $error';
   }
+
+  @override
+  String get invalidServerUrl =>
+      'Invalid server address. Use a form like http://192.168.6.200:3030.';
 }
