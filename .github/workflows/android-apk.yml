@@ -17,7 +17,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -71,7 +72,16 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-release.apk
           sha256=$(sha256sum "$apk" | awk '{print $1}')
           size=$(stat -c%s "$apk")
-          changelog=$(git log -3 --pretty=%s | paste -sd ' • ' -)
+          previous_tag=$(git tag --sort=-version:refname | grep -E '^v[0-9]' | grep -vx "$TAG" | head -n1 || true)
+          if [[ -n "$previous_tag" ]]; then
+            commits=$(git log "${previous_tag}..HEAD" --pretty='- %s')
+          else
+            commits=$(git log -10 --pretty='- %s')
+          fi
+          if [[ -z "$commits" ]]; then
+            commits="- Maintenance release."
+          fi
+          changelog="$commits"
           apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk"
 
           jq -n \
@@ -87,7 +97,7 @@ jobs:
           {
             echo "### What's changed"
             echo
-            git log -3 --pretty='- %s'
+            echo "$commits"
             echo
             echo "Debug-signed APK built from \`${GITHUB_SHA}\`."
             echo

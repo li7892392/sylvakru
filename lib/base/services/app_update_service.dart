@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sylvakru/base/app.dart';
+import 'package:sylvakru/base/services/logger.dart';
 
 const String appUpdateRepository = 'li7892392/sylvakru';
 const String appUpdateApiUrl =
@@ -16,14 +17,37 @@ typedef UpdateJsonFetcher = Future<Map<String, dynamic>> Function(Uri uri);
 enum UpdateErrorKind { network, invalidResponse, missingApk }
 
 class UpdateException implements Exception {
-  const UpdateException(this.kind, [this.cause]);
+  const UpdateException(
+    this.kind, {
+    this.cause,
+    this.statusCode,
+    this.uri,
+    this.bodySnippet,
+    this.rateLimited = false,
+  });
 
   final UpdateErrorKind kind;
   final Object? cause;
+  final int? statusCode;
+  final Uri? uri;
+  final String? bodySnippet;
+  final bool rateLimited;
 
   @override
-  String toString() =>
-      'UpdateException(${kind.name}${cause == null ? '' : ': $cause'})';
+  String toString() {
+    final parts = [kind.name];
+    if (statusCode != null) {
+      parts.add('HTTP $statusCode');
+    }
+    if (rateLimited) {
+      parts.add('rate-limited');
+    }
+    if (uri != null) {
+      parts.add(uri.toString());
+    }
+    return 'UpdateException(${parts.join(', ')}'
+        '${cause == null ? '' : '; $cause'})';
+  }
 }
 
 class AppRelease {
@@ -195,7 +219,11 @@ class AppUpdateService {
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
-    throw const FormatException('Expected a JSON object');
+    throw UpdateException(
+      UpdateErrorKind.invalidResponse,
+      uri: uri,
+      bodySnippet: _bodySnippet(data),
+    );
   }
 
   Future<String> currentVersion() async {
@@ -211,28 +239,48 @@ class AppUpdateService {
   }
 
   Future<AppRelease> fetchLatestRelease() async {
-    Object? apiError;
+    final latestJsonUri = Uri.parse(appUpdateLatestJsonUrl);
+    final apiUri = Uri.parse(appUpdateApiUrl);
+
+    // latest.json is served by github.com and is not subject to the public
+    // GitHub API's 60-requests/hour per-IP limit, so it is the primary source.
+    UpdateException? latestError;
     try {
-      final release = AppRelease.fromGitHubApi(
-        await _fetchJson(Uri.parse(appUpdateApiUrl)),
-      );
-      if (release != null) {
-        return release;
-      }
-      apiError = const FormatException('No APK asset in latest release');
+      final data = await _fetchJson(latestJsonUri);
+      return AppRelease.fromLatestJson(data);
     } catch (e) {
-      apiError = e;
+      latestError = _toUpdateException(e, latestJsonUri);
+      _logFailure('latest.json', latestError);
     }
 
     try {
-      return AppRelease.fromLatestJson(
-        await _fetchJson(Uri.parse(appUpdateLatestJsonUrl)),
+      final data = await _fetchJson(apiUri);
+      final release = AppRelease.fromGitHubApi(data);
+      if (release != null) {
+        return release;
+      }
+      throw UpdateException(
+        UpdateErrorKind.invalidResponse,
+        uri: apiUri,
+        bodySnippet: _bodySnippet(data),
       );
     } catch (e) {
-      final kind = _isNetworkError(e) || _isNetworkError(apiError)
-          ? UpdateErrorKind.network
-          : UpdateErrorKind.invalidResponse;
-      throw UpdateException(kind, [apiError, e]);
+      final apiError = _toUpdateException(e, apiUri);
+      _logFailure('GitHub API', apiError);
+
+      final primary = latestError;
+      final chosen = primary.statusCode != null ? primary : apiError;
+      final bothNetwork =
+          primary.kind == UpdateErrorKind.network &&
+          apiError.kind == UpdateErrorKind.network;
+      throw UpdateException(
+        bothNetwork ? UpdateErrorKind.network : UpdateErrorKind.invalidResponse,
+        cause: [primary, apiError],
+        statusCode: chosen.statusCode,
+        uri: chosen.uri ?? apiUri,
+        bodySnippet: chosen.bodySnippet,
+        rateLimited: chosen.rateLimited,
+      );
     }
   }
 
@@ -250,9 +298,91 @@ class AppUpdateService {
     } catch (e) {
       return AppUpdateResult(
         currentVersion: currentVersion,
-        error: UpdateException(UpdateErrorKind.invalidResponse, e),
+        error: UpdateException(UpdateErrorKind.invalidResponse, cause: e),
       );
     }
+  }
+
+  UpdateException _toUpdateException(Object error, Uri uri) {
+    if (error is UpdateException) {
+      if (error.uri != null) return error;
+      return UpdateException(
+        error.kind,
+        cause: error.cause,
+        statusCode: error.statusCode,
+        uri: uri,
+        bodySnippet: error.bodySnippet,
+        rateLimited: error.rateLimited,
+      );
+    }
+
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+      final body = _bodySnippet(error.response?.data ?? error.message);
+      if (status != null) {
+        return UpdateException(
+          UpdateErrorKind.invalidResponse,
+          cause: error,
+          statusCode: status,
+          uri: uri,
+          bodySnippet: body,
+          rateLimited: _isRateLimited(status, body),
+        );
+      }
+      return UpdateException(
+        _isNetworkError(error)
+            ? UpdateErrorKind.network
+            : UpdateErrorKind.invalidResponse,
+        cause: error,
+        uri: uri,
+        bodySnippet: body,
+      );
+    }
+
+    if (error is FormatException) {
+      return UpdateException(
+        UpdateErrorKind.invalidResponse,
+        cause: error,
+        uri: uri,
+        bodySnippet: _bodySnippet(error.message),
+      );
+    }
+
+    return UpdateException(
+      _isNetworkError(error)
+          ? UpdateErrorKind.network
+          : UpdateErrorKind.invalidResponse,
+      cause: error,
+      uri: uri,
+      bodySnippet: _bodySnippet(error.toString()),
+    );
+  }
+
+  void _logFailure(String source, UpdateException error) {
+    final status = error.statusCode == null
+        ? error.kind.name
+        : 'HTTP ${error.statusCode}';
+    try {
+      logger.output(
+        '[Update] $source ${error.uri} -> $status'
+        '${error.rateLimited ? ' (rate limited)' : ''}'
+        '${error.bodySnippet == null ? '' : ' body=${error.bodySnippet}'}',
+      );
+    } catch (_) {
+      // Logging is best-effort and must not replace the update error, especially
+      // in tests where the logger file has not been initialized.
+    }
+  }
+
+  static String _bodySnippet(Object? body) {
+    final text = body is String ? body : body?.toString() ?? '';
+    final compact = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return compact.length <= 200 ? compact : '${compact.substring(0, 200)}…';
+  }
+
+  static bool _isRateLimited(int? status, String body) {
+    return (status == 403 || status == 429) &&
+        body.toLowerCase().contains('rate limit');
   }
 
   static bool _isNetworkError(Object? error) {
@@ -264,9 +394,13 @@ class AppUpdateService {
       return error.type == DioExceptionType.connectionError ||
           error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||
-          error.type == DioExceptionType.sendTimeout;
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.badCertificate ||
+          _isNetworkError(error.error);
     }
-    return error is SocketException || error is TimeoutException;
+    return error is SocketException ||
+        error is TimeoutException ||
+        error is HandshakeException;
   }
 }
 

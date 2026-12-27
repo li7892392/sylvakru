@@ -406,5 +406,23 @@
   "invalidServerUrl": "地址格式不正确，应形如 http://192.168.6.200:3030",
   "@invalidServerUrl": {
     "description": "服务器地址格式错误提示"
+  },
+  "updateInvalidResponseWithStatus": "更新信息格式异常（HTTP {status}），请稍后重试。",
+  "@updateInvalidResponseWithStatus": {
+    "description": "带 HTTP 状态码的更新信息异常",
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "updateRateLimited": "GitHub 接口请求过于频繁（HTTP {status}），请稍后重试。",
+  "@updateRateLimited": {
+    "description": "GitHub 接口限流提示",
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -860,4 +860,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get invalidServerUrl => '地址格式不正确，应形如 http://192.168.6.200:3030';
+
+  @override
+  String updateInvalidResponseWithStatus(int status) {
+    return '更新信息格式异常（HTTP $status），请稍后重试。';
+  }
+
+  @override
+  String updateRateLimited(int status) {
+    return 'GitHub 接口请求过于频繁（HTTP $status），请稍后重试。';
+  }
 }

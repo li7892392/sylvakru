@@ -1744,6 +1744,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invalid server address. Use a form like http://192.168.6.200:3030.'**
   String get invalidServerUrl;
+
+  /// Invalid update response with HTTP status
+  ///
+  /// In en, this message translates to:
+  /// **'The update information is invalid (HTTP {status}). Try again later.'**
+  String updateInvalidResponseWithStatus(int status);
+
+  /// GitHub API rate limit error
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub API rate limit exceeded (HTTP {status}). Try again later.'**
+  String updateRateLimited(int status);
 }
 
 class _AppLocalizationsDelegate

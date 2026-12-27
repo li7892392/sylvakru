@@ -881,4 +881,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get invalidServerUrl =>
       'Invalid server address. Use a form like http://192.168.6.200:3030.';
+
+  @override
+  String updateInvalidResponseWithStatus(int status) {
+    return 'The update information is invalid (HTTP $status). Try again later.';
+  }
+
+  @override
+  String updateRateLimited(int status) {
+    return 'GitHub API rate limit exceeded (HTTP $status). Try again later.';
+  }
 }

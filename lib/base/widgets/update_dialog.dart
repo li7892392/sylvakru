@@ -261,13 +261,19 @@ class _UpdateDialogState extends State<UpdateDialog> {
   }
 
   String _checkErrorText(AppLocalizations l10n, UpdateException error) {
+    final status = error.statusCode;
+    if (error.rateLimited && status != null) {
+      return l10n.updateRateLimited(status);
+    }
     switch (error.kind) {
       case UpdateErrorKind.network:
         return l10n.updateNetworkError;
       case UpdateErrorKind.missingApk:
         return l10n.updateMissingApk;
       case UpdateErrorKind.invalidResponse:
-        return l10n.updateInvalidResponse;
+        return status == null
+            ? l10n.updateInvalidResponse
+            : l10n.updateInvalidResponseWithStatus(status);
     }
   }
 

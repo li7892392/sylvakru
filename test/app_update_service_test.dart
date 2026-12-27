@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sylvakru/base/services/app_update_service.dart';
 
@@ -92,9 +96,28 @@ void main() {
   });
 
   group('AppUpdateService.check', () {
+    test('prefers latest.json and does not call the GitHub API', () async {
+      final calls = <String>[];
+      final service = AppUpdateService(
+        fetcher: (uri) async {
+          calls.add(uri.toString());
+          if (uri.toString() == appUpdateLatestJsonUrl) {
+            return latestJson(version: '4.6.4');
+          }
+          throw Exception('API should not be called');
+        },
+      );
+
+      final result = await service.check(current: '4.6.3');
+
+      expect(result.error, isNull);
+      expect(result.release!.version, '4.6.4');
+      expect(calls, [appUpdateLatestJsonUrl]);
+    });
+
     test('reports no update when the installed version is current', () async {
       final service = AppUpdateService(
-        fetcher: (_) async => githubRelease(tag: 'v4.6.3'),
+        fetcher: (_) async => latestJson(version: '4.6.3'),
       );
       final result = await service.check(current: '4.6.3');
 
@@ -103,9 +126,9 @@ void main() {
       expect(result.release!.version, '4.6.3');
     });
 
-    test('reports an update when GitHub has a newer version', () async {
+    test('reports an update when latest.json has a newer version', () async {
       final service = AppUpdateService(
-        fetcher: (_) async => githubRelease(tag: 'v4.6.4'),
+        fetcher: (_) async => latestJson(version: '4.6.4'),
       );
       final result = await service.check(current: '4.6.3');
 
@@ -114,16 +137,16 @@ void main() {
       expect(result.release!.version, '4.6.4');
     });
 
-    test('falls back to latest.json when the GitHub API fails', () async {
+    test('falls back to the GitHub API when latest.json fails', () async {
       final service = AppUpdateService(
         fetcher: (uri) async {
-          if (uri.toString() == appUpdateApiUrl) {
-            throw Exception('API unavailable');
+          if (uri.toString() == appUpdateLatestJsonUrl) {
+            throw Exception('latest.json unavailable');
           }
-          expect(uri.toString(), appUpdateLatestJsonUrl);
-          return latestJson(version: '4.6.4');
+          return githubRelease(tag: 'v4.6.4');
         },
       );
+
       final result = await service.check(current: '4.6.3');
 
       expect(result.error, isNull);
@@ -131,37 +154,70 @@ void main() {
       expect(result.release!.version, '4.6.4');
     });
 
-    test('uses latest.json when the API response has no APK', () async {
-      final service = AppUpdateService(
-        fetcher: (uri) async {
-          if (uri.toString() == appUpdateApiUrl) {
-            return {
-              'tag_name': 'v4.6.4',
-              'assets': [
-                {'name': 'latest.json'},
-              ],
-            };
+    test('latest.json keeps working while the API is rate limited', () async {
+      final requests = <String>[];
+      final dio = Dio()
+        ..httpClientAdapter = _StubHttpAdapter((options) {
+          requests.add(options.uri.toString());
+          if (options.uri.toString() == appUpdateLatestJsonUrl) {
+            return _jsonResponse(latestJson(version: '4.6.4'));
           }
-          return latestJson(version: '4.6.4');
-        },
-      );
-      final result = await service.check(current: '4.6.3');
+          return _jsonResponse({
+            'message': 'API rate limit exceeded',
+          }, status: 403);
+        });
+
+      final result = await AppUpdateService(
+        dio: dio,
+      ).check(current: '4.6.3');
 
       expect(result.error, isNull);
-      expect(result.updateAvailable, isTrue);
+      expect(result.release!.version, '4.6.4');
+      expect(requests, [appUpdateLatestJsonUrl]);
     });
 
-    test('returns a readable failure when both sources fail', () async {
-      final service = AppUpdateService(
-        fetcher: (uri) async {
-          throw Exception('offline');
-        },
-      );
-      final result = await service.check(current: '4.6.3');
+    test('both sources fail with invalidResponse and an HTTP status', () async {
+      final dio = Dio()
+        ..httpClientAdapter = _StubHttpAdapter((options) {
+          if (options.uri.toString() == appUpdateLatestJsonUrl) {
+            throw const SocketException('offline');
+          }
+          return _jsonResponse({
+            'message': 'API rate limit exceeded for 1.2.3.4',
+          }, status: 403);
+        });
+
+      final result = await AppUpdateService(
+        dio: dio,
+      ).check(current: '4.6.3');
 
       expect(result.updateAvailable, isFalse);
       expect(result.error, isNotNull);
       expect(result.error!.kind, UpdateErrorKind.invalidResponse);
+      expect(result.error!.statusCode, 403);
+      expect(result.error!.rateLimited, isTrue);
+    });
+
+    test('latest.json missing version/apkUrl fails as invalidResponse',
+        () async {
+      final service = AppUpdateService(
+        fetcher: (uri) async {
+          if (uri.toString() == appUpdateLatestJsonUrl) {
+            return {'version': '4.6.4'};
+          }
+          throw UpdateException(
+            UpdateErrorKind.invalidResponse,
+            statusCode: 500,
+            uri: uri,
+          );
+        },
+      );
+
+      final result = await service.check(current: '4.6.3');
+
+      expect(result.updateAvailable, isFalse);
+      expect(result.error!.kind, UpdateErrorKind.invalidResponse);
+      expect(result.error!.statusCode, 500);
     });
   });
 
@@ -188,4 +244,32 @@ void main() {
       }
     });
   });
+}
+
+class _StubHttpAdapter implements HttpClientAdapter {
+  _StubHttpAdapter(this.handler);
+
+  final ResponseBody Function(RequestOptions options) handler;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return handler(options);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody _jsonResponse(Map<String, dynamic> data, {int status = 200}) {
+  return ResponseBody.fromString(
+    jsonEncode(data),
+    status,
+    headers: {
+      'content-type': ['application/json'],
+    },
+  );
 }
