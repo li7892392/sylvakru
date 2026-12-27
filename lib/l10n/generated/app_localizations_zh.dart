@@ -870,4 +870,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String updateRateLimited(int status) {
     return 'GitHub 接口请求过于频繁（HTTP $status），请稍后重试。';
   }
+
+  @override
+  String get customUpdateUrl => '自定义更新地址';
+
+  @override
+  String get customUpdateUrlDescription => '可留空；填写返回 latest.json 的地址后优先使用。';
+
+  @override
+  String get customUpdateUrlEmpty => '默认（GitHub + 镜像）';
+
+  @override
+  String get customUpdateUrlInvalid => '请输入有效的 http(s) 地址。';
+
+  @override
+  String get updateAllSourcesFailed => '无法访问 GitHub 或更新服务器，请检查网络或代理设置。';
+
+  @override
+  String get openReleasePage => '打开发布页';
 }

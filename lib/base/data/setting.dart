@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sylvakru/base/data/update_preferences.dart';
 import 'package:sylvakru/base/audio_handler.dart';
 import 'package:sylvakru/base/services/bluetooth_lyrics.dart';
 import 'package:sylvakru/base/services/color_manager.dart';
@@ -148,6 +149,10 @@ class Setting {
     autoCheckUpdatesNotifier.value = json['autoCheckUpdates'] as bool? ?? true;
     lastUpdateCheckMsNotifier.value =
         (json['lastUpdateCheckMs'] as num?)?.toInt() ?? 0;
+    customUpdateUrlNotifier.value =
+        (json['customUpdateUrl'] as String?)?.trim() ?? '';
+    lastUpdateSourceNotifier.value =
+        (json['lastUpdateSource'] as String?)?.trim() ?? '';
   }
 
   void save() {
@@ -194,6 +199,8 @@ class Setting {
 
         'autoCheckUpdates': autoCheckUpdatesNotifier.value,
         'lastUpdateCheckMs': lastUpdateCheckMsNotifier.value,
+        'customUpdateUrl': customUpdateUrlNotifier.value,
+        'lastUpdateSource': lastUpdateSourceNotifier.value,
       }),
     );
   }

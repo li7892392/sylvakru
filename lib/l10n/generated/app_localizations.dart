@@ -1756,6 +1756,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'GitHub API rate limit exceeded (HTTP {status}). Try again later.'**
   String updateRateLimited(int status);
+
+  /// Settings title
+  ///
+  /// In en, this message translates to:
+  /// **'Custom update URL'**
+  String get customUpdateUrl;
+
+  /// Settings description
+  ///
+  /// In en, this message translates to:
+  /// **'Optional URL returning latest.json. Leave empty to use GitHub and mirrors; a custom URL is tried first.'**
+  String get customUpdateUrlDescription;
+
+  /// Empty custom update URL
+  ///
+  /// In en, this message translates to:
+  /// **'Default (GitHub + mirrors)'**
+  String get customUpdateUrlEmpty;
+
+  /// Invalid custom update URL
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid http(s) URL.'**
+  String get customUpdateUrlInvalid;
+
+  /// All update sources failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach GitHub or any update server. Check your network or proxy settings.'**
+  String get updateAllSourcesFailed;
+
+  /// Open release page in browser
+  ///
+  /// In en, this message translates to:
+  /// **'Open release page'**
+  String get openReleasePage;
 }
 
 class _AppLocalizationsDelegate

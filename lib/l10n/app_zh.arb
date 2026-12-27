@@ -424,5 +424,29 @@
         "type": "int"
       }
     }
+  },
+  "customUpdateUrl": "自定义更新地址",
+  "@customUpdateUrl": {
+    "description": "设置标题"
+  },
+  "customUpdateUrlDescription": "可留空；填写返回 latest.json 的地址后优先使用。",
+  "@customUpdateUrlDescription": {
+    "description": "设置说明"
+  },
+  "customUpdateUrlEmpty": "默认（GitHub + 镜像）",
+  "@customUpdateUrlEmpty": {
+    "description": "自定义地址为空"
+  },
+  "customUpdateUrlInvalid": "请输入有效的 http(s) 地址。",
+  "@customUpdateUrlInvalid": {
+    "description": "自定义地址格式错误"
+  },
+  "updateAllSourcesFailed": "无法访问 GitHub 或更新服务器，请检查网络或代理设置。",
+  "@updateAllSourcesFailed": {
+    "description": "所有更新源失败"
+  },
+  "openReleasePage": "打开发布页",
+  "@openReleasePage": {
+    "description": "在浏览器打开发布页"
   }
 }

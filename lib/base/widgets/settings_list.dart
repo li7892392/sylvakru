@@ -15,15 +15,18 @@ import 'package:sylvakru/base/services/feiniu_client.dart';
 import 'package:sylvakru/base/services/interaction.dart';
 import 'package:sylvakru/base/services/logger.dart';
 import 'package:sylvakru/base/services/navidrome_client.dart';
+import 'package:sylvakru/base/services/app_update_service.dart';
 import 'package:sylvakru/base/services/stream_client.dart';
 import 'package:sylvakru/base/services/system_ui_service.dart';
 import 'package:sylvakru/base/utils/common_utils.dart';
 import 'package:sylvakru/base/utils/media_query.dart';
 import 'package:sylvakru/base/utils/source_type.dart';
 import 'package:sylvakru/base/widgets/connect_client_widget.dart';
+import 'package:sylvakru/base/widgets/custom_text_field.dart';
 import 'package:sylvakru/base/widgets/equalizer.dart';
 import 'package:sylvakru/base/widgets/my_divider.dart';
 import 'package:sylvakru/base/data/setting.dart';
+import 'package:sylvakru/base/data/update_preferences.dart';
 import 'package:sylvakru/layer/layers_manager.dart';
 import 'package:sylvakru/base/widgets/manage_music_folders.dart';
 import 'package:sylvakru/base/widgets/update_dialog.dart';
@@ -35,6 +38,7 @@ import 'package:sylvakru/portrait_view/sleep_timer.dart';
 import 'package:sylvakru/l10n/generated/app_localizations.dart';
 import 'package:sylvakru/base/widgets/my_switch.dart';
 import 'package:sylvakru/base/widgets/lyric_list_view.dart';
+import 'package:sylvakru/base/utils/server_url.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 
 class SettingsList extends StatefulWidget {
@@ -77,11 +81,7 @@ class _SettingsListState extends State<SettingsList> {
                   ),
                   subtitle: Text(
                     l10n.settingCount(
-                      (Platform.isAndroid
-                              ? 19
-                              : Platform.isIOS
-                              ? 17
-                              : 16) +
+                      (Platform.isAndroid ? 20 : 17) +
                           (isNotStreamSource ? 1 : 0),
                     ),
                     style: TextStyle(fontSize: 12),
@@ -209,6 +209,11 @@ class _SettingsListState extends State<SettingsList> {
 
         if (!Platform.isIOS)
           sliverBox(paddingIfNeed(isLandscape, checkUpdate(context, l10n))),
+
+        if (!Platform.isIOS)
+          sliverBox(
+            paddingIfNeed(isLandscape, customUpdateUrlListTile(context, l10n)),
+          ),
 
         if (Platform.isAndroid)
           sliverBox(
@@ -1394,6 +1399,107 @@ class _SettingsListState extends State<SettingsList> {
       ),
       onTap: () => checkForUpdates(context: context),
     );
+  }
+
+  Widget customUpdateUrlListTile(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    return ValueListenableBuilder<String>(
+      valueListenable: customUpdateUrlNotifier,
+      builder: (context, url, child) {
+        return ListTile(
+          leading: Icon(Icons.link_rounded, size: iconSize),
+          title: Text(l10n.customUpdateUrl),
+          subtitle: Text(
+            url.isEmpty ? l10n.customUpdateUrlEmpty : url,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12),
+          ),
+          onTap: () => _showCustomUpdateUrlDialog(context),
+        );
+      },
+    );
+  }
+
+  void _showCustomUpdateUrlDialog(BuildContext context) {
+    final controller = TextEditingController(
+      text: customUpdateUrlNotifier.value,
+    );
+    showAnimationDialog<void>(
+      context: context,
+      child: Builder(
+        builder: (dialogContext) {
+          final l10n = AppLocalizations.of(dialogContext);
+          return SizedBox(
+            width: 340,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.customUpdateUrl,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.customUpdateUrlDescription,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextField(
+                    null,
+                    controller,
+                    compact: false,
+                    autoFocus: true,
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: Text(l10n.cancel),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton(
+                        onPressed: () {
+                          final raw = controller.text.trim();
+                          if (raw.isNotEmpty && !isValidServerUrl(raw)) {
+                            showCenterMessage(
+                              l10n.customUpdateUrlInvalid,
+                              duration: 3000,
+                            );
+                            return;
+                          }
+                          customUpdateUrlNotifier.value = raw.isEmpty
+                              ? ''
+                              : normalizeServerUrl(raw);
+                          if (customUpdateUrlNotifier.value.isEmpty &&
+                              lastUpdateSourceNotifier.value ==
+                                  updateSourceCustom) {
+                            lastUpdateSourceNotifier.value = '';
+                          }
+                          setting.save();
+                          Navigator.pop(dialogContext);
+                        },
+                        child: Text(l10n.save),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    ).whenComplete(controller.dispose);
   }
 
   Widget autoCheckUpdateListTile(AppLocalizations l10n) {

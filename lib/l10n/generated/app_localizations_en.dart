@@ -891,4 +891,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateRateLimited(int status) {
     return 'GitHub API rate limit exceeded (HTTP $status). Try again later.';
   }
+
+  @override
+  String get customUpdateUrl => 'Custom update URL';
+
+  @override
+  String get customUpdateUrlDescription =>
+      'Optional URL returning latest.json. Leave empty to use GitHub and mirrors; a custom URL is tried first.';
+
+  @override
+  String get customUpdateUrlEmpty => 'Default (GitHub + mirrors)';
+
+  @override
+  String get customUpdateUrlInvalid => 'Enter a valid http(s) URL.';
+
+  @override
+  String get updateAllSourcesFailed =>
+      'Could not reach GitHub or any update server. Check your network or proxy settings.';
+
+  @override
+  String get openReleasePage => 'Open release page';
 }

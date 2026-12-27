@@ -480,5 +480,29 @@
         "type": "int"
       }
     }
+  },
+  "customUpdateUrl": "Custom update URL",
+  "@customUpdateUrl": {
+    "description": "Settings title"
+  },
+  "customUpdateUrlDescription": "Optional URL returning latest.json. Leave empty to use GitHub and mirrors; a custom URL is tried first.",
+  "@customUpdateUrlDescription": {
+    "description": "Settings description"
+  },
+  "customUpdateUrlEmpty": "Default (GitHub + mirrors)",
+  "@customUpdateUrlEmpty": {
+    "description": "Empty custom update URL"
+  },
+  "customUpdateUrlInvalid": "Enter a valid http(s) URL.",
+  "@customUpdateUrlInvalid": {
+    "description": "Invalid custom update URL"
+  },
+  "updateAllSourcesFailed": "Could not reach GitHub or any update server. Check your network or proxy settings.",
+  "@updateAllSourcesFailed": {
+    "description": "All update sources failed"
+  },
+  "openReleasePage": "Open release page",
+  "@openReleasePage": {
+    "description": "Open release page in browser"
   }
 }

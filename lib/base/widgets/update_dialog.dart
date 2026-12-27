@@ -260,23 +260,6 @@ class _UpdateDialogState extends State<UpdateDialog> {
     return text.length > 160 ? '${text.substring(0, 160)}…' : text;
   }
 
-  String _checkErrorText(AppLocalizations l10n, UpdateException error) {
-    final status = error.statusCode;
-    if (error.rateLimited && status != null) {
-      return l10n.updateRateLimited(status);
-    }
-    switch (error.kind) {
-      case UpdateErrorKind.network:
-        return l10n.updateNetworkError;
-      case UpdateErrorKind.missingApk:
-        return l10n.updateMissingApk;
-      case UpdateErrorKind.invalidResponse:
-        return status == null
-            ? l10n.updateInvalidResponse
-            : l10n.updateInvalidResponseWithStatus(status);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
@@ -317,17 +300,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
     }
 
     if (result.error != null) {
-      return _buildMessage(
-        _checkErrorText(l10n, result.error!),
-        action: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextButton(onPressed: _close, child: Text(l10n.cancel)),
-            const SizedBox(width: 12),
-            ElevatedButton(onPressed: _check, child: Text(l10n.retry)),
-          ],
-        ),
-      );
+      return _buildFailure(l10n);
     }
 
     if (!result.updateAvailable || result.release == null) {
@@ -339,6 +312,37 @@ class _UpdateDialogState extends State<UpdateDialog> {
     }
 
     return _buildUpdate(context, l10n, result);
+  }
+
+  Widget _buildFailure(AppLocalizations l10n) {
+    return SizedBox(
+      height: 240,
+      child: Column(
+        children: [
+          const Spacer(),
+          const Icon(Icons.cloud_off_rounded, size: 36),
+          const SizedBox(height: 12),
+          Text(l10n.updateAllSourcesFailed, textAlign: TextAlign.center),
+          const Spacer(),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                TextButton(onPressed: _close, child: Text(l10n.cancel)),
+                TextButton(
+                  onPressed: _openReleasePage,
+                  child: Text(l10n.openReleasePage),
+                ),
+                ElevatedButton(onPressed: _check, child: Text(l10n.retry)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildMessage(

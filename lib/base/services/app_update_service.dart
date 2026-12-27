@@ -4,13 +4,107 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sylvakru/base/app.dart';
+import 'package:sylvakru/base/data/update_preferences.dart';
 import 'package:sylvakru/base/services/logger.dart';
+import 'package:sylvakru/base/utils/server_url.dart';
 
 const String appUpdateRepository = 'li7892392/sylvakru';
 const String appUpdateApiUrl =
     'https://api.github.com/repos/$appUpdateRepository/releases/latest';
 const String appUpdateLatestJsonUrl =
     'https://github.com/$appUpdateRepository/releases/latest/download/latest.json';
+
+const String updateSourceCustom = 'custom';
+const String updateSourceGithub = 'github';
+const String updateSourceGhfast = 'ghfast';
+const String updateSourceGhproxy = 'ghproxy';
+const String updateSourceApi = 'api';
+
+// Third-party GitHub mirrors are only fallbacks for reading latest.json when
+// github.com's release asset host is unreachable. They are never used as the
+// source of truth and carry no credentials.
+const List<String> appUpdateMirrorPrefixes = [
+  'https://ghfast.top/',
+  'https://gh-proxy.com/',
+];
+
+String mirrorLatestJsonUrl(String prefix) {
+  final normalized = prefix.endsWith('/') ? prefix : '$prefix/';
+  return '$normalized$appUpdateLatestJsonUrl';
+}
+
+class UpdateSource {
+  const UpdateSource(this.id, this.uri, {this.isApi = false});
+
+  final String id;
+  final Uri uri;
+  final bool isApi;
+}
+
+/// Builds the source chain: custom URL first, then the last successful source,
+/// then the default order (GitHub html/json, two mirrors, GitHub API last).
+List<UpdateSource> buildUpdateSources({
+  String? customUrl,
+  String? preferredSource,
+}) {
+  final sources = <UpdateSource>[];
+
+  void add(UpdateSource source) {
+    if (!sources.any((existing) => existing.id == source.id)) {
+      sources.add(source);
+    }
+  }
+
+  final custom = _customUpdateSource(customUrl);
+  if (custom != null) {
+    add(custom);
+  }
+
+  final standard = _standardUpdateSources();
+  if (preferredSource != null) {
+    final preferredCandidates = <UpdateSource>[...standard];
+    if (custom != null) {
+      preferredCandidates.insert(0, custom);
+    }
+    for (final source in preferredCandidates) {
+      if (source.id == preferredSource) {
+        add(source);
+        break;
+      }
+    }
+  }
+
+  for (final source in standard) {
+    add(source);
+  }
+  return sources;
+}
+
+UpdateSource? _customUpdateSource(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return null;
+  final normalized = normalizeServerUrl(raw);
+  final uri = tryParseServerUrl(normalized);
+  if (uri == null) return null;
+  return UpdateSource(updateSourceCustom, uri);
+}
+
+List<UpdateSource> _standardUpdateSources() {
+  return [
+    UpdateSource(updateSourceGithub, Uri.parse(appUpdateLatestJsonUrl)),
+    for (final prefix in appUpdateMirrorPrefixes)
+      UpdateSource(
+        prefix.contains('ghfast')
+            ? updateSourceGhfast
+            : updateSourceGhproxy,
+        Uri.parse(mirrorLatestJsonUrl(prefix)),
+      ),
+    UpdateSource(
+      updateSourceApi,
+      Uri.parse(appUpdateApiUrl),
+      isApi: true,
+    ),
+  ];
+}
 
 typedef UpdateJsonFetcher = Future<Map<String, dynamic>> Function(Uri uri);
 
@@ -238,56 +332,88 @@ class AppUpdateService {
     return versionNumber;
   }
 
-  Future<AppRelease> fetchLatestRelease() async {
-    final latestJsonUri = Uri.parse(appUpdateLatestJsonUrl);
-    final apiUri = Uri.parse(appUpdateApiUrl);
+  Future<AppRelease> fetchLatestRelease({
+    String? customUrl,
+    String? preferredSource,
+  }) async {
+    final sources = buildUpdateSources(
+      customUrl: customUrl ?? customUpdateUrlNotifier.value,
+      preferredSource: preferredSource ?? lastUpdateSourceNotifier.value,
+    );
+    final failures =
+        <({UpdateSource source, UpdateException error})>[];
 
-    // latest.json is served by github.com and is not subject to the public
-    // GitHub API's 60-requests/hour per-IP limit, so it is the primary source.
-    UpdateException? latestError;
-    try {
-      final data = await _fetchJson(latestJsonUri);
-      return AppRelease.fromLatestJson(data);
-    } catch (e) {
-      latestError = _toUpdateException(e, latestJsonUri);
-      _logFailure('latest.json', latestError);
-    }
-
-    try {
-      final data = await _fetchJson(apiUri);
-      final release = AppRelease.fromGitHubApi(data);
-      if (release != null) {
+    for (final source in sources) {
+      try {
+        final release = await _fetchSource(source);
+        lastUpdateSourceNotifier.value = source.id;
         return release;
+      } catch (e) {
+        final error = _toUpdateException(e, source.uri);
+        _logFailure(source.id, error);
+        failures.add((source: source, error: error));
+        // A rate-limited API is a degradable failure: continue silently. If
+        // every source fails, the UI shows the generic "cannot reach any
+        // update source" message and never surfaces the API's 403 body.
       }
-      throw UpdateException(
-        UpdateErrorKind.invalidResponse,
-        uri: apiUri,
-        bodySnippet: _bodySnippet(data),
-      );
-    } catch (e) {
-      final apiError = _toUpdateException(e, apiUri);
-      _logFailure('GitHub API', apiError);
-
-      final primary = latestError;
-      final chosen = primary.statusCode != null ? primary : apiError;
-      final bothNetwork =
-          primary.kind == UpdateErrorKind.network &&
-          apiError.kind == UpdateErrorKind.network;
-      throw UpdateException(
-        bothNetwork ? UpdateErrorKind.network : UpdateErrorKind.invalidResponse,
-        cause: [primary, apiError],
-        statusCode: chosen.statusCode,
-        uri: chosen.uri ?? apiUri,
-        bodySnippet: chosen.bodySnippet,
-        rateLimited: chosen.rateLimited,
-      );
     }
+
+    throw _allSourcesFailed(failures);
   }
 
-  Future<AppUpdateResult> check({String? current}) async {
+  Future<AppRelease> _fetchSource(UpdateSource source) async {
+    final data = await _fetchJson(source.uri);
+    if (source.isApi) {
+      final release = AppRelease.fromGitHubApi(data);
+      if (release == null) {
+        throw UpdateException(
+          UpdateErrorKind.invalidResponse,
+          uri: source.uri,
+          bodySnippet: _bodySnippet(data),
+        );
+      }
+      return release;
+    }
+    return AppRelease.fromLatestJson(data);
+  }
+
+  UpdateException _allSourcesFailed(
+    List<({UpdateSource source, UpdateException error})> failures,
+  ) {
+    // API 403/429 rate limits are not a user-facing reason: the user cannot
+    // act on them and they are only the last-resort source.
+    final meaningful = failures
+        .where((failure) {
+          return !(failure.source.isApi && failure.error.rateLimited);
+        })
+        .toList();
+    final chosen = meaningful.isEmpty ? null : meaningful.last.error;
+    final hasNetworkFailure = failures.any(
+      (failure) => failure.error.kind == UpdateErrorKind.network,
+    );
+
+    return UpdateException(
+      hasNetworkFailure
+          ? UpdateErrorKind.network
+          : UpdateErrorKind.invalidResponse,
+      cause: [for (final failure in failures) failure.error],
+      statusCode: chosen?.statusCode,
+      uri: chosen?.uri,
+      bodySnippet: chosen?.bodySnippet,
+    );
+  }
+
+  Future<AppUpdateResult> check({
+    String? current,
+    String? customUrl,
+    String? preferredSource,
+  }) async {
     final currentVersion = current ?? await this.currentVersion();
     try {
-      final release = await fetchLatestRelease();
+      final release = await fetchLatestRelease(
+        customUrl: customUrl,
+        preferredSource: preferredSource,
+      );
       return AppUpdateResult(
         currentVersion: currentVersion,
         release: release,

@@ -1,10 +1,7 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sylvakru/base/data/update_preferences.dart';
 import 'package:sylvakru/base/services/app_update_service.dart';
 
 Map<String, dynamic> githubRelease({
@@ -95,16 +92,70 @@ void main() {
     });
   });
 
+  group('update source order', () {
+    test('default order is GitHub, mirrors, then API', () {
+      final sources = buildUpdateSources();
+
+      expect(
+        sources.map((source) => source.id),
+        [
+          updateSourceGithub,
+          updateSourceGhfast,
+          updateSourceGhproxy,
+          updateSourceApi,
+        ],
+      );
+      expect(sources[0].uri.toString(), appUpdateLatestJsonUrl);
+      expect(
+        sources[1].uri.toString(),
+        'https://ghfast.top/https://github.com/li7892392/sylvakru/releases/latest/download/latest.json',
+      );
+      expect(
+        sources[2].uri.toString(),
+        'https://gh-proxy.com/https://github.com/li7892392/sylvakru/releases/latest/download/latest.json',
+      );
+      expect(sources.last.uri.toString(), appUpdateApiUrl);
+    });
+
+    test('custom URL is first and a previously working source is preferred',
+        () {
+      final sources = buildUpdateSources(
+        customUrl: 'https://my.example/update.json',
+        preferredSource: updateSourceGhproxy,
+      );
+
+      expect(
+        sources.map((source) => source.id),
+        [
+          updateSourceCustom,
+          updateSourceGhproxy,
+          updateSourceGithub,
+          updateSourceGhfast,
+          updateSourceApi,
+        ],
+      );
+      expect(sources.first.uri.toString(), 'https://my.example/update.json');
+    });
+
+    test('invalid custom URL is ignored', () {
+      final sources = buildUpdateSources(customUrl: 'http://');
+      expect(sources.first.id, updateSourceGithub);
+      expect(sources.length, 4);
+    });
+  });
+
   group('AppUpdateService.check', () {
-    test('prefers latest.json and does not call the GitHub API', () async {
+    setUp(() {
+      customUpdateUrlNotifier.value = '';
+      lastUpdateSourceNotifier.value = '';
+    });
+
+    test('uses GitHub latest.json first', () async {
       final calls = <String>[];
       final service = AppUpdateService(
         fetcher: (uri) async {
           calls.add(uri.toString());
-          if (uri.toString() == appUpdateLatestJsonUrl) {
-            return latestJson(version: '4.6.4');
-          }
-          throw Exception('API should not be called');
+          return latestJson(version: '4.6.4');
         },
       );
 
@@ -113,103 +164,125 @@ void main() {
       expect(result.error, isNull);
       expect(result.release!.version, '4.6.4');
       expect(calls, [appUpdateLatestJsonUrl]);
+      expect(lastUpdateSourceNotifier.value, updateSourceGithub);
     });
 
-    test('reports no update when the installed version is current', () async {
-      final service = AppUpdateService(
-        fetcher: (_) async => latestJson(version: '4.6.3'),
-      );
-      final result = await service.check(current: '4.6.3');
-
-      expect(result.error, isNull);
-      expect(result.updateAvailable, isFalse);
-      expect(result.release!.version, '4.6.3');
-    });
-
-    test('reports an update when latest.json has a newer version', () async {
-      final service = AppUpdateService(
-        fetcher: (_) async => latestJson(version: '4.6.4'),
-      );
-      final result = await service.check(current: '4.6.3');
-
-      expect(result.error, isNull);
-      expect(result.updateAvailable, isTrue);
-      expect(result.release!.version, '4.6.4');
-    });
-
-    test('falls back to the GitHub API when latest.json fails', () async {
+    test('custom URL takes priority', () async {
+      final calls = <String>[];
       final service = AppUpdateService(
         fetcher: (uri) async {
-          if (uri.toString() == appUpdateLatestJsonUrl) {
-            throw Exception('latest.json unavailable');
+          calls.add(uri.toString());
+          return latestJson(version: '4.6.4');
+        },
+      );
+
+      final result = await service.check(
+        current: '4.6.3',
+        customUrl: 'https://my.example/update.json',
+      );
+
+      expect(result.error, isNull);
+      expect(result.release!.version, '4.6.4');
+      expect(calls, ['https://my.example/update.json']);
+      expect(lastUpdateSourceNotifier.value, updateSourceCustom);
+    });
+
+    test('falls through GitHub then mirrors in order', () async {
+      final calls = <String>[];
+      final service = AppUpdateService(
+        fetcher: (uri) async {
+          calls.add(uri.toString());
+          if (uri.host == 'gh-proxy.com') {
+            return latestJson(version: '4.6.4');
           }
-          return githubRelease(tag: 'v4.6.4');
+          throw const SocketException('unreachable');
         },
       );
 
       final result = await service.check(current: '4.6.3');
 
       expect(result.error, isNull);
-      expect(result.updateAvailable, isTrue);
       expect(result.release!.version, '4.6.4');
+      expect(calls, [
+        appUpdateLatestJsonUrl,
+        'https://ghfast.top/https://github.com/li7892392/sylvakru/releases/latest/download/latest.json',
+        'https://gh-proxy.com/https://github.com/li7892392/sylvakru/releases/latest/download/latest.json',
+      ]);
+      expect(lastUpdateSourceNotifier.value, updateSourceGhproxy);
     });
 
-    test('latest.json keeps working while the API is rate limited', () async {
-      final requests = <String>[];
-      final dio = Dio()
-        ..httpClientAdapter = _StubHttpAdapter((options) {
-          requests.add(options.uri.toString());
-          if (options.uri.toString() == appUpdateLatestJsonUrl) {
-            return _jsonResponse(latestJson(version: '4.6.4'));
+    test('uses the API only after all latest.json sources fail', () async {
+      final calls = <String>[];
+      final service = AppUpdateService(
+        fetcher: (uri) async {
+          calls.add(uri.toString());
+          if (uri.host == 'api.github.com') {
+            return githubRelease(tag: 'v4.6.4');
           }
-          return _jsonResponse({
-            'message': 'API rate limit exceeded',
-          }, status: 403);
-        });
+          throw const SocketException('unreachable');
+        },
+      );
 
-      final result = await AppUpdateService(
-        dio: dio,
-      ).check(current: '4.6.3');
+      final result = await service.check(current: '4.6.3');
 
       expect(result.error, isNull);
       expect(result.release!.version, '4.6.4');
-      expect(requests, [appUpdateLatestJsonUrl]);
+      expect(calls.last, appUpdateApiUrl);
+      expect(calls.length, 4);
     });
 
-    test('both sources fail with invalidResponse and an HTTP status', () async {
-      final dio = Dio()
-        ..httpClientAdapter = _StubHttpAdapter((options) {
-          if (options.uri.toString() == appUpdateLatestJsonUrl) {
-            throw const SocketException('offline');
+    test('a rate-limited API is skipped and not surfaced', () async {
+      final service = AppUpdateService(
+        fetcher: (uri) async {
+          if (uri.host == 'api.github.com') {
+            throw UpdateException(
+              UpdateErrorKind.invalidResponse,
+              statusCode: 403,
+              uri: uri,
+              bodySnippet: 'API rate limit exceeded',
+              rateLimited: true,
+            );
           }
-          return _jsonResponse({
-            'message': 'API rate limit exceeded for 1.2.3.4',
-          }, status: 403);
-        });
+          throw const SocketException('unreachable');
+        },
+      );
 
-      final result = await AppUpdateService(
-        dio: dio,
-      ).check(current: '4.6.3');
+      final result = await service.check(current: '4.6.3');
+
+      expect(result.error, isNotNull);
+      expect(result.error!.kind, UpdateErrorKind.network);
+      expect(result.error!.statusCode, isNull);
+      expect(result.error!.rateLimited, isFalse);
+      expect((result.error!.cause as List).length, 4);
+    });
+
+    test('all sources failing returns a readable network error', () async {
+      final service = AppUpdateService(
+        fetcher: (uri) async {
+          throw const SocketException('offline');
+        },
+      );
+
+      final result = await service.check(current: '4.6.3');
 
       expect(result.updateAvailable, isFalse);
       expect(result.error, isNotNull);
-      expect(result.error!.kind, UpdateErrorKind.invalidResponse);
-      expect(result.error!.statusCode, 403);
-      expect(result.error!.rateLimited, isTrue);
+      expect(result.error!.kind, UpdateErrorKind.network);
+      expect((result.error!.cause as List).length, 4);
     });
 
     test('latest.json missing version/apkUrl fails as invalidResponse',
         () async {
       final service = AppUpdateService(
         fetcher: (uri) async {
-          if (uri.toString() == appUpdateLatestJsonUrl) {
-            return {'version': '4.6.4'};
+          if (uri.host == 'api.github.com') {
+            throw UpdateException(
+              UpdateErrorKind.invalidResponse,
+              statusCode: 500,
+              uri: uri,
+            );
           }
-          throw UpdateException(
-            UpdateErrorKind.invalidResponse,
-            statusCode: 500,
-            uri: uri,
-          );
+          return {'version': '4.6.4'};
         },
       );
 
@@ -244,32 +317,4 @@ void main() {
       }
     });
   });
-}
-
-class _StubHttpAdapter implements HttpClientAdapter {
-  _StubHttpAdapter(this.handler);
-
-  final ResponseBody Function(RequestOptions options) handler;
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    return handler(options);
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
-ResponseBody _jsonResponse(Map<String, dynamic> data, {int status = 200}) {
-  return ResponseBody.fromString(
-    jsonEncode(data),
-    status,
-    headers: {
-      'content-type': ['application/json'],
-    },
-  );
 }
