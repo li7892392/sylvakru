@@ -5,11 +5,18 @@ import 'package:sylvakru/base/asset_images.dart';
 import 'package:sylvakru/base/services/cassette_client.dart';
 import 'package:sylvakru/base/services/cassette_downloads.dart';
 import 'package:sylvakru/base/services/cassette_preview.dart';
+import 'package:sylvakru/base/services/stream_client.dart';
 import 'package:sylvakru/base/utils/common_utils.dart';
 import 'package:sylvakru/l10n/generated/app_localizations.dart';
 
-/// Cover for a catalog track. Unlike library covers these come straight from
-/// the upstream platform URL, so there is no local cache involved.
+String? cassetteCoverProxyUrl(CassetteTrack track) {
+  final client = streamClient;
+  if (client is! CassetteClient) return null;
+  return client.coverProxyUrl(track.platform, track.platformId);
+}
+
+/// Cover for a catalog track. URLs should be Cassette's authenticated image
+/// proxy; direct platform CDN URLs may be blocked by Android's network policy.
 class CassetteCover extends StatelessWidget {
   final String? url;
   final double size;
@@ -178,7 +185,11 @@ class CassetteTrackTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
         child: Row(
           children: [
-            CassetteCover(url: track.coverUrl, size: 52, borderRadius: 6),
+            CassetteCover(
+              url: cassetteCoverProxyUrl(track),
+              size: 52,
+              borderRadius: 6,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -326,7 +337,7 @@ class CassetteTrackCard extends StatelessWidget {
             Stack(
               children: [
                 CassetteCover(
-                  url: track.coverUrl,
+                  url: cassetteCoverProxyUrl(track),
                   size: coverSize,
                   borderRadius: 12,
                 ),
@@ -387,7 +398,7 @@ class CassetteDailyBanner extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     CassetteCover(
-                      url: track.coverUrl,
+                      url: cassetteCoverProxyUrl(track),
                       width: constraints.maxWidth,
                       height: height,
                       borderRadius: 0,
@@ -468,16 +479,17 @@ class CassetteDailyBanner extends StatelessWidget {
   }
 }
 
-/// A horizontally scrollable strip of the first few chart covers.
+/// A horizontally scrollable strip of the first few chart covers, loaded via
+/// Cassette's image proxy.
 class CassetteChartCoverStrip extends StatelessWidget {
-  final List<String?> covers;
+  final List<CassetteTrack> tracks;
   final double size;
   final int visibleCount;
   final int maxCount;
 
   const CassetteChartCoverStrip({
     super.key,
-    this.covers = const [],
+    this.tracks = const [],
     this.size = 40,
     this.visibleCount = 3,
     this.maxCount = 5,
@@ -485,9 +497,9 @@ class CassetteChartCoverStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final display = covers.isEmpty
-        ? List<String?>.filled(visibleCount, null)
-        : covers.take(maxCount).toList();
+    final display = tracks.isEmpty
+        ? List<CassetteTrack?>.filled(visibleCount, null)
+        : tracks.take(maxCount).cast<CassetteTrack?>().toList();
 
     return SizedBox(
       width: visibleCount * size + (visibleCount - 1) * 4,
@@ -499,8 +511,9 @@ class CassetteChartCoverStrip extends StatelessWidget {
         itemCount: display.length,
         separatorBuilder: (context, index) => const SizedBox(width: 4),
         itemBuilder: (context, index) {
+          final track = display[index];
           return CassetteCover(
-            url: display[index],
+            url: track == null ? null : cassetteCoverProxyUrl(track),
             size: size,
             borderRadius: 6,
           );

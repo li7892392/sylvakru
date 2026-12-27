@@ -309,9 +309,7 @@ class DiscoverLayerState extends State<DiscoverLayer> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: [
-              CassetteChartCoverStrip(
-                covers: [for (final track in previews) track.coverUrl],
-              ),
+              CassetteChartCoverStrip(tracks: previews),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -4,6 +4,7 @@ import 'package:sylvakru/base/audio_handler.dart';
 import 'package:sylvakru/base/my_audio_metadata.dart';
 import 'package:sylvakru/base/services/cassette_client.dart';
 import 'package:sylvakru/base/services/interaction.dart';
+import 'package:sylvakru/base/services/stream_client.dart';
 import 'package:sylvakru/base/utils/common_utils.dart';
 
 /// Plays catalog tracks directly through the Cassette Subsonic proxy.
@@ -44,6 +45,11 @@ class CassettePreview extends ChangeNotifier {
       return;
     }
 
+    final client = streamClient;
+    final coverUrl = client is CassetteClient
+        ? client.coverProxyUrl(track.platform, track.platformId)
+        : null;
+
     final metadata = MyAudioMetadata(
       AudioMetadata(
         title: track.title,
@@ -55,7 +61,7 @@ class CassettePreview extends ChangeNotifier {
       ),
       id: subsonicId,
       isPreview: true,
-      pictureUrl: track.coverUrl,
+      pictureUrl: coverUrl,
     );
 
     await audioHandler.setPlayQueue([metadata], 0);

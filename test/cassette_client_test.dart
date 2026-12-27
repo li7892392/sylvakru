@@ -59,6 +59,45 @@ void main() {
       expect(client.baseUrl, 'http://192.168.6.200:3030');
     });
 
+    test('coverProxyUrl builds the authenticated image proxy URL', () {
+      final client = CassetteClient(
+        baseUrl: 'http://192.168.6.200:3030',
+        username: 'user',
+        password: 'secret key',
+      );
+
+      final uri = Uri.parse(client.coverProxyUrl('wy', 'id/1?x=2')!);
+
+      expect(uri.origin, 'http://192.168.6.200:3030');
+      expect(uri.path, '/api/online/cover');
+      expect(uri.queryParameters['platform'], 'wy');
+      expect(uri.queryParameters['id'], 'id/1?x=2');
+      expect(uri.queryParameters['apiKey'], 'secret key');
+      expect(uri.toString(), contains('id=id%2F1%3Fx%3D2'));
+    });
+
+    test('coverProxyUrl returns null when platform or id is missing', () {
+      final client = CassetteClient(
+        baseUrl: 'http://192.168.6.200:3030',
+        username: 'user',
+        password: 'key',
+      );
+
+      expect(client.coverProxyUrl('', '123'), isNull);
+      expect(client.coverProxyUrl('wy', ''), isNull);
+      expect(client.coverProxyUrl('  ', '  '), isNull);
+    });
+
+    test('coverProxyUrl returns null for an invalid base URL', () {
+      final client = CassetteClient(
+        baseUrl: '',
+        username: 'user',
+        password: 'key',
+      );
+
+      expect(client.coverProxyUrl('wy', '123'), isNull);
+    });
+
     test('streams the server-provided subsonicId through /rest/stream', () {
       final client = CassetteClient(
         baseUrl: 'http://192.168.6.200:3030',

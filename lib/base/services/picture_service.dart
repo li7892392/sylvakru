@@ -14,6 +14,7 @@ import 'package:sylvakru/base/services/picture_load_scheduler.dart';
 import 'package:sylvakru/base/services/stream_client.dart';
 import 'package:sylvakru/base/services/webdav_client.dart';
 import 'package:sylvakru/base/utils/path.dart';
+import 'package:sylvakru/base/utils/url_log.dart';
 
 List<MyPicture> globalPictureList = [];
 
@@ -118,7 +119,7 @@ Future<void> _loadPicture(MyPicture picture) async {
       picture.isExist = true;
     }
   } catch (e) {
-    logger.output(e.toString());
+    logger.output(redactLogText(e.toString()));
   }
   picture.isLoaded = true;
 }
@@ -144,7 +145,9 @@ Future<Uint8List?> _readNetworkPicture(String url) async {
     }
     return builder.takeBytes();
   } catch (e) {
-    logger.output('load network picture failed: $url $e');
+    logger.output(
+      redactLogText('load network picture failed: $url $e'),
+    );
     return null;
   } finally {
     client.close(force: true);

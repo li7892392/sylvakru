@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-const String versionNumber = '4.6.11';
+const String versionNumber = '4.6.12';
 
 late final Directory appDocsDir;
 late final Directory appSupportDir;

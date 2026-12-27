@@ -194,6 +194,28 @@ class CassetteClient extends NavidromeClient {
     );
   }
 
+  /// Builds the authenticated `/api/online/cover` proxy URL for a catalog
+  /// track. Android only allows cleartext for this cassette server, so catalog
+  /// images must go through the proxy instead of the platform's direct URL.
+  String? coverProxyUrl(String platform, String platformId) {
+    final normalizedPlatform = platform.trim();
+    final normalizedPlatformId = platformId.trim();
+    if (normalizedPlatform.isEmpty || normalizedPlatformId.isEmpty) {
+      return null;
+    }
+
+    try {
+      return apiUri('api/online/cover').replace(
+        queryParameters: apiParams({
+          'platform': normalizedPlatform,
+          'id': normalizedPlatformId,
+        }),
+      ).toString();
+    } on ServerUrlException {
+      return null;
+    }
+  }
+
   /// Looks up an already-downloaded track in the Subsonic library so a
   /// Discover/chart row can play it. Returns null when it has not been
   /// downloaded yet.
