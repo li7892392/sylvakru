@@ -280,7 +280,10 @@ class CassetteTrack {
       title: map['title']?.toString() ?? '',
       artist: _stringOrNull(map['artist']),
       album: _stringOrNull(map['album']),
-      coverUrl: _stringOrNull(map['coverUrl']),
+      // Cassette's online/discover APIs call this field `cover`; keep the
+      // legacy `coverUrl` spelling as a fallback for older servers.
+      coverUrl:
+          _stringOrNull(map['cover']) ?? _stringOrNull(map['coverUrl']),
       durationSec: _intOrNull(map['durationSec']),
       qualitys: _stringList(map['qualitys']),
     );
@@ -407,7 +410,7 @@ class CassetteDownloadJob {
 }
 
 String? _stringOrNull(dynamic value) {
-  final result = value?.toString();
+  final result = value?.toString().trim();
   return result == null || result.isEmpty ? null : result;
 }
 

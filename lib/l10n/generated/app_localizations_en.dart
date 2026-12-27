@@ -911,4 +911,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openReleasePage => 'Open release page';
+
+  @override
+  String get play => 'Play';
 }

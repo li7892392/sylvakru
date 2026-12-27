@@ -1792,6 +1792,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open release page'**
   String get openReleasePage;
+
+  /// Tooltip for play button
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
 }
 
 class _AppLocalizationsDelegate

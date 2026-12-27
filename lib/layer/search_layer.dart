@@ -294,9 +294,7 @@ class SearchLayerState extends State<SearchLayer> {
       return CassetteHint(message: l10n.onlineSearchHint);
     }
     if (onlineLoading && onlineResults.isEmpty) {
-      return Center(
-        child: CircularProgressIndicator(color: iconColor.value),
-      );
+      return const CassetteTrackListSkeleton();
     }
     if (onlineFailed && onlineResults.isEmpty) {
       return CassetteHint(

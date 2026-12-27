@@ -448,5 +448,9 @@
   "openReleasePage": "打开发布页",
   "@openReleasePage": {
     "description": "在浏览器打开发布页"
+  },
+  "play": "播放",
+  "@play": {
+    "description": "播放按钮提示"
   }
 }

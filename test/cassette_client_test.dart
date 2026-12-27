@@ -107,6 +107,36 @@ void main() {
       expect(track.qualitys, ['320k', 'flac']);
     });
 
+    test('uses cassette cover and falls back to legacy coverUrl', () {
+      final withCover = CassetteTrack.fromMap({
+        'title': 'Song',
+        'cover': 'http://host/new.jpg',
+      });
+      final legacy = CassetteTrack.fromMap({
+        'title': 'Song',
+        'coverUrl': 'http://host/old.jpg',
+      });
+      final both = CassetteTrack.fromMap({
+        'title': 'Song',
+        'cover': 'http://host/new.jpg',
+        'coverUrl': 'http://host/old.jpg',
+      });
+
+      expect(withCover.coverUrl, 'http://host/new.jpg');
+      expect(legacy.coverUrl, 'http://host/old.jpg');
+      expect(both.coverUrl, 'http://host/new.jpg');
+    });
+
+    test('ignores a blank cover before falling back to coverUrl', () {
+      final track = CassetteTrack.fromMap({
+        'title': 'Song',
+        'cover': '   ',
+        'coverUrl': 'http://host/old.jpg',
+      });
+
+      expect(track.coverUrl, 'http://host/old.jpg');
+    });
+
     test('falls back to title and artist when platformId is missing', () {
       final track = CassetteTrack.fromMap({
         'platform': 'qq',

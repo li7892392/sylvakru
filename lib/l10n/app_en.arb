@@ -504,5 +504,9 @@
   "openReleasePage": "Open release page",
   "@openReleasePage": {
     "description": "Open release page in browser"
+  },
+  "play": "Play",
+  "@play": {
+    "description": "Tooltip for play button"
   }
 }

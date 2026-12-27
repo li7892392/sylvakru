@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sylvakru/base/asset_images.dart';
 import 'package:sylvakru/base/services/cassette_client.dart';
@@ -10,32 +12,59 @@ import 'package:sylvakru/l10n/generated/app_localizations.dart';
 class CassetteCover extends StatelessWidget {
   final String? url;
   final double size;
+  final double? width;
+  final double? height;
   final double borderRadius;
+  final BoxFit fit;
 
   const CassetteCover({
     super.key,
     this.url,
     this.size = 50,
+    this.width,
+    this.height,
     this.borderRadius = 6,
+    this.fit = BoxFit.cover,
   });
 
   @override
   Widget build(BuildContext context) {
-    final Widget fallback = SizedBox(
-      width: size,
-      height: size,
-      child: ImageIcon(musicNoteImage, size: size * 0.6),
+    final coverWidth = width ?? size;
+    final coverHeight = height ?? size;
+    final fallback = Container(
+      width: coverWidth,
+      height: coverHeight,
+      color: Colors.grey.withAlpha(38),
+      child: Center(
+        child: ImageIcon(
+          musicNoteImage,
+          size: math.min(coverWidth, coverHeight) * 0.52,
+          color: Colors.grey,
+        ),
+      ),
     );
+
+    final raw = url?.trim();
+    final uri = raw == null ? null : Uri.tryParse(raw);
+    final isValidCoverUrl =
+        uri != null &&
+        uri.hasAuthority &&
+        (uri.scheme == 'http' || uri.scheme == 'https');
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
-      child: url == null || url!.isEmpty
+      child: !isValidCoverUrl
           ? fallback
           : Image.network(
-              url!,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
+              raw!,
+              width: coverWidth,
+              height: coverHeight,
+              fit: fit,
+              filterQuality: FilterQuality.low,
+              gaplessPlayback: true,
+              loadingBuilder: (context, child, progress) {
+                return progress == null ? child : fallback;
+              },
               errorBuilder: (context, error, stackTrace) => fallback,
             ),
     );
@@ -45,8 +74,13 @@ class CassetteCover extends StatelessWidget {
 /// Download-to-server button that reflects the shared job state.
 class CassetteDownloadButton extends StatelessWidget {
   final CassetteTrack track;
+  final Color? color;
 
-  const CassetteDownloadButton({super.key, required this.track});
+  const CassetteDownloadButton({
+    super.key,
+    required this.track,
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +98,7 @@ class CassetteDownloadButton extends StatelessWidget {
             icon: Icon(
               job == null ? Icons.download_rounded : Icons.refresh_rounded,
               size: 22,
+              color: color,
             ),
           );
         }
@@ -71,12 +106,12 @@ class CassetteDownloadButton extends StatelessWidget {
         if (job.isCompleted) {
           return Tooltip(
             message: l10n.addedToLibrary,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Icon(
                 Icons.check_circle_rounded,
                 size: 22,
-                color: Colors.green,
+                color: color ?? Colors.green,
               ),
             ),
           );
@@ -96,10 +131,14 @@ class CassetteDownloadButton extends StatelessWidget {
                   child: CircularProgressIndicator(
                     value: job.fraction <= 0 ? null : job.fraction,
                     strokeWidth: 2,
+                    color: color,
                   ),
                 ),
                 const SizedBox(width: 4),
-                Text('$percent%', style: const TextStyle(fontSize: 11)),
+                Text(
+                  '$percent%',
+                  style: TextStyle(fontSize: 11, color: color),
+                ),
               ],
             ),
           ),
@@ -112,15 +151,18 @@ class CassetteDownloadButton extends StatelessWidget {
 class CassetteTrackTile extends StatelessWidget {
   final CassetteTrack track;
   final VoidCallback onTap;
+  final VoidCallback? onPlay;
 
   const CassetteTrackTile({
     super.key,
     required this.track,
     required this.onTap,
+    this.onPlay,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final subtitle = [
       track.artist,
       track.album,
@@ -133,7 +175,7 @@ class CassetteTrackTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
         child: Row(
           children: [
-            CassetteCover(url: track.coverUrl, size: 46, borderRadius: 6),
+            CassetteCover(url: track.coverUrl, size: 52, borderRadius: 6),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -164,10 +206,282 @@ class CassetteTrackTile extends StatelessWidget {
                 style: const TextStyle(fontSize: 12),
               ),
             ],
+            if (onPlay != null)
+              IconButton(
+                tooltip: l10n.play,
+                onPressed: onPlay,
+                icon: const Icon(Icons.play_arrow_rounded, size: 24),
+              ),
             CassetteDownloadButton(track: track),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Compact cover + title + artist card used by the daily recommendation row.
+class CassetteTrackCard extends StatelessWidget {
+  final CassetteTrack track;
+  final VoidCallback onPlay;
+  final double width;
+  final double coverSize;
+
+  const CassetteTrackCard({
+    super.key,
+    required this.track,
+    required this.onPlay,
+    this.width = 128,
+    this.coverSize = 128,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: InkWell(
+        onTap: onPlay,
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CassetteCover(
+              url: track.coverUrl,
+              size: coverSize,
+              borderRadius: 12,
+            ),
+            const SizedBox(height: 5),
+            Text(
+              track.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14),
+            ),
+            Text(
+              track.artist ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+            CassetteDownloadButton(track: track),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Large first daily card with the cover as the background.
+class CassetteDailyBanner extends StatelessWidget {
+  final CassetteTrack track;
+  final VoidCallback onPlay;
+
+  const CassetteDailyBanner({
+    super.key,
+    required this.track,
+    required this.onPlay,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const height = 190.0;
+        return SizedBox(
+          height: height,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onPlay,
+              borderRadius: BorderRadius.circular(16),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CassetteCover(
+                      url: track.coverUrl,
+                      width: constraints.maxWidth,
+                      height: height,
+                      borderRadius: 0,
+                    ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.transparent, Colors.black87],
+                          stops: [0.35, 1],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 16,
+                      right: 10,
+                      bottom: 10,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  track.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    shadows: [
+                                      Shadow(
+                                        blurRadius: 8,
+                                        color: Colors.black54,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (track.artist?.isNotEmpty == true) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    track.artist!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          CassetteDownloadButton(
+                            track: track,
+                            color: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A horizontally scrollable strip of the first few chart covers.
+class CassetteChartCoverStrip extends StatelessWidget {
+  final List<String?> covers;
+  final double size;
+  final int visibleCount;
+  final int maxCount;
+
+  const CassetteChartCoverStrip({
+    super.key,
+    this.covers = const [],
+    this.size = 40,
+    this.visibleCount = 3,
+    this.maxCount = 5,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final display = covers.isEmpty
+        ? List<String?>.filled(visibleCount, null)
+        : covers.take(maxCount).toList();
+
+    return SizedBox(
+      width: visibleCount * size + (visibleCount - 1) * 4,
+      height: size,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.zero,
+        itemCount: display.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 4),
+        itemBuilder: (context, index) {
+          return CassetteCover(
+            url: display[index],
+            size: size,
+            borderRadius: 6,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class CassetteSkeletonBox extends StatelessWidget {
+  final double? width;
+  final double? height;
+  final double borderRadius;
+
+  const CassetteSkeletonBox({
+    super.key,
+    this.width,
+    this.height,
+    this.borderRadius = 8,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Colors.grey.withAlpha(28),
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
+    );
+  }
+}
+
+/// Placeholder rows used while a catalog list is loading.
+class CassetteTrackListSkeleton extends StatelessWidget {
+  final int count;
+
+  const CassetteTrackListSkeleton({super.key, this.count = 6});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 90),
+      itemCount: count,
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Row(
+            children: [
+              const CassetteSkeletonBox(width: 52, height: 52, borderRadius: 6),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CassetteSkeletonBox(
+                      width: index.isEven ? 170 : 140,
+                      height: 14,
+                    ),
+                    const SizedBox(height: 8),
+                    CassetteSkeletonBox(
+                      width: index.isEven ? 110 : 90,
+                      height: 11,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

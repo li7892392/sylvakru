@@ -888,4 +888,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get openReleasePage => '打开发布页';
+
+  @override
+  String get play => '播放';
 }
