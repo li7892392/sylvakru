@@ -14,7 +14,7 @@ import 'package:sylvakru/base/utils/path.dart';
 
 class MyAudioMetadata {
   final String id;
-  final String? coverId;
+  String? coverId;
 
   String? path;
   DateTime? modified;
@@ -52,6 +52,7 @@ class MyAudioMetadata {
     this.lastPlayed,
     this.lyricsTimeOffset = 0,
   }) {
+    coverId = _normalizeCoverId(coverId);
     picture = MyPicture.form(isStreamSource ? coverId ?? id : path!);
 
     final md5Hash = md5.convert(utf8.encode(id)).toString();
@@ -64,6 +65,33 @@ class MyAudioMetadata {
     compareTitle = PinyinHelper.getPinyinE(getTitle(this));
     compareArtist = PinyinHelper.getPinyinE(getArtist(this));
     compareAlbum = PinyinHelper.getPinyinE(getAlbum(this));
+  }
+
+  static String? _normalizeCoverId(String? value) {
+    final trimmed = value?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+
+  static String? _coverIdFromSong(Map<String, dynamic> song) {
+    final coverArt = song['coverArt'];
+    if (coverArt is String && coverArt.trim().isNotEmpty) {
+      return _normalizeCoverId(coverArt);
+    }
+    final legacyCoverId = song['coverId'];
+    return legacyCoverId is String ? _normalizeCoverId(legacyCoverId) : null;
+  }
+
+  /// Refreshes the cover art id for a song that was restored from the local
+  /// metadata cache. Older versions never parsed Subsonic `coverArt`, so those
+  /// rows can still hold a null/old id even after the parser is fixed.
+  void updateCoverId(String? value) {
+    final normalized = _normalizeCoverId(value);
+    if (normalized == null || normalized == coverId) return;
+    coverId = normalized;
+    if (isStreamSource) {
+      picture.updateId(normalized);
+      updateNotifier.value++;
+    }
   }
 
   String? get format => _audioMetadata.format;
@@ -103,8 +131,10 @@ class MyAudioMetadata {
     SourceType sourceType,
   ) {
     if (sourceType == .navidrome) {
+      final songId = song['id'];
+      final coverId = _coverIdFromSong(song);
       return library.id2Song.putIfAbsent(
-        song['id'],
+        songId,
         () => MyAudioMetadata(
           AudioMetadata(
             format: (song['contentType'] as String?)?.split('audio/').last,
@@ -122,17 +152,19 @@ class MyAudioMetadata {
                 ? Duration(seconds: song['duration'])
                 : null,
           ),
-          id: song['id'],
+          id: songId,
+          coverId: coverId,
           path: song['path'],
           playCount: song['playCount'] as int? ?? 0,
           lastPlayed: song['played'] != null
               ? DateTime.parse(song['played'])
               : null,
         ),
-      );
+      )..updateCoverId(coverId);
     }
 
     if (sourceType == .feiniu) {
+      final coverId = _coverIdFromSong(song);
       return library.id2Song.putIfAbsent(song['guid'], () {
         final audioSpec = song['audioSpec'] as Map? ?? const {};
         final album = song['album'] as Map? ?? const {};
@@ -160,12 +192,13 @@ class MyAudioMetadata {
                 : Duration(milliseconds: durationMs.toInt()),
           ),
           id: song['guid'],
-          coverId: song['coverId'],
+          coverId: coverId,
           path: audioSpec['path'],
         );
-      });
+      })..updateCoverId(coverId);
     }
 
+    final coverId = _coverIdFromSong(song);
     return library.id2Song.putIfAbsent(song['Id'], () {
       final mediaSources = (song['MediaSources'] as List?) ?? [];
       final primarySource = mediaSources.isNotEmpty ? mediaSources.first : null;
@@ -214,13 +247,14 @@ class MyAudioMetadata {
         ),
 
         id: song['Id'],
+        coverId: coverId,
 
         playCount: song['UserData']?['PlayCount'] as int? ?? 0,
 
         lastPlayed: song['UserData']?['LastPlayedDate'] != null
             ? DateTime.parse(song['UserData']['LastPlayedDate'])
             : DateTime.fromMillisecondsSinceEpoch(0),
-      );
+      )..updateCoverId(coverId);
     });
   }
 

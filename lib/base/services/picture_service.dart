@@ -58,6 +58,14 @@ class MyPicture {
     lowerLuminance = null;
     pictureLoadScheduler.resetPicture(this);
   }
+
+  void updateId(String newId) {
+    if (newId.isEmpty || newId == id) return;
+    id = newId;
+    path = '${getPicturesPath(sourceType)}/${md5.convert(utf8.encode(newId))}';
+    reset();
+    changeNotifier.value++;
+  }
 }
 
 Future<void> loadPictureSafe(MyPicture picture, {int? widgetId}) async {

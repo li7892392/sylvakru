@@ -66,6 +66,7 @@ class Loader {
     }
 
     await library.load();
+    await library.refreshCoverArtIfNeeded();
 
     audioHandler.loadStates();
 
@@ -113,6 +114,7 @@ class Loader {
     playlistManager.reset();
 
     await library.sync();
+    await library.markCoverArtCacheCurrent();
 
     audioHandler.sync();
 
@@ -149,6 +151,7 @@ class Loader {
     playlistManager.reset();
 
     await library.sync();
+    await library.markCoverArtCacheCurrent();
 
     audioHandler.loadStates();
 

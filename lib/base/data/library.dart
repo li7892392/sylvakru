@@ -278,6 +278,63 @@ class Library {
     }
   }
 
+  static const int coverArtCacheVersion = 1;
+
+  File get _coverArtCacheVersionFile =>
+      File('${getLibraryConfigPath(sourceType)}/cover_art_cache_version');
+
+  /// One-time repair for metadata rows cached before `coverArt` was parsed.
+  /// Re-fetches song metadata without clearing the library, then drops the
+  /// old picture files so every cover is requested with the new id.
+  Future<bool> refreshCoverArtIfNeeded() async {
+    if (sourceType != .navidrome && sourceType != .cassette) return false;
+
+    final versionFile = _coverArtCacheVersionFile;
+    final version = versionFile.existsSync()
+        ? int.tryParse(await versionFile.readAsString()) ?? 0
+        : 0;
+    if (version >= coverArtCacheVersion) return false;
+    if (id2Song.isEmpty) return false;
+
+    final client = streamClient;
+    if (client == null) return false;
+
+    try {
+      var serverCount = 0;
+      try {
+        serverCount = await client.getSongCount();
+      } catch (_) {
+        // Some Subsonic-compatible servers do not implement getScanStatus.
+      }
+      // Fall back to the cached count so the repair still runs there.
+      final songCount = serverCount > 0 ? serverCount : id2Song.length;
+      if (songCount <= 0) return false;
+
+      const batchSize = 1000;
+      var fetchedAny = false;
+      for (var offset = 0; offset < songCount; offset += batchSize) {
+        final songs = await client.getSongs(batchSize, offset);
+        if (songs == null) return false;
+        if (songs.isEmpty) break;
+        fetchedAny = true;
+      }
+      if (!fetchedAny) return false;
+
+      await _saveMetadata();
+      await clearPicture();
+      await versionFile.writeAsString('$coverArtCacheVersion');
+      return true;
+    } catch (e) {
+      logger.output('Cover art cache refresh failed: $e');
+      return false;
+    }
+  }
+
+  Future<void> markCoverArtCacheCurrent() async {
+    if (sourceType != .navidrome && sourceType != .cassette) return;
+    await _coverArtCacheVersionFile.writeAsString('$coverArtCacheVersion');
+  }
+
   Future<void> clearPicture() async {
     Directory pictureDir = Directory(getPicturesPath(sourceType));
     if (await pictureDir.exists()) {
